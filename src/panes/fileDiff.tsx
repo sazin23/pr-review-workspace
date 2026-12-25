@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CheckIcon,
-  ChevronDownIcon,
   CommentIcon,
   CopyIcon,
   KebabHorizontalIcon,
@@ -9,7 +8,6 @@ import {
   PlusIcon,
 } from "@primer/octicons-react";
 import {
-  PaneHeaderActions,
   definePane,
   useCommands,
   useJali,
@@ -197,41 +195,13 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
 
   return (
     <div className="pane-body-flush">
-      <PaneHeaderActions>
-        <div className="gh-segmented" role="group" aria-label="Diff layout">
-          <button
-            type="button"
-            className="gh-segmented-btn"
-            aria-pressed={mode === "unified"}
-            onClick={() => workspaceStore.setDiffMode("unified")}
-          >
-            Unified
-          </button>
-          <button
-            type="button"
-            className="gh-segmented-btn"
-            aria-pressed={mode === "split"}
-            onClick={() => workspaceStore.setDiffMode("split")}
-          >
-            Split
-          </button>
-        </div>
-        <button
-          type="button"
-          className="gh-btn gh-btn-sm"
-          onClick={pinToCompare}
-          title="Compare this file side by side with another file"
-        >
-          <PinIcon size={12} />
-          <span>Pin to Compare</span>
-        </button>
-      </PaneHeaderActions>
-
-      {/* GitHub Diff File Subheader (exact Screenshot 5 header bar) */}
+      {/* File bar: these controls stay visible here; in the pane header Jali hides them when narrow */}
       <div className="diff-subheader">
         <div className="diff-subheader-left">
-          <ChevronDownIcon size={14} className="gh-icon-muted" />
-          <span className="diff-filepath mono">{file.path}</span>
+          <span className="diff-filepath mono" title={file.path}>
+            {file.dir && <span className="diff-filepath-dir">{file.dir}/</span>}
+            <span className="diff-filepath-name">{file.name}</span>
+          </span>
           <button
             type="button"
             className="gh-inline-icon-btn"
@@ -288,8 +258,33 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
           >
             <CommentIcon size={14} />
           </button>
-          <button type="button" className="gh-inline-icon-btn" aria-label="More file options">
-            <KebabHorizontalIcon size={14} />
+          <div className="gh-segmented" role="group" aria-label="Diff layout">
+            <button
+              type="button"
+              className="gh-segmented-btn"
+              aria-pressed={mode === "unified"}
+              onClick={() => workspaceStore.setDiffMode("unified")}
+            >
+              Unified
+            </button>
+            <button
+              type="button"
+              className="gh-segmented-btn"
+              aria-pressed={mode === "split"}
+              onClick={() => workspaceStore.setDiffMode("split")}
+            >
+              Split
+            </button>
+          </div>
+          <button
+            type="button"
+            className="gh-btn gh-btn-sm diff-pin-btn"
+            aria-label="Pin to Compare"
+            title="Compare this file side by side with another file"
+            onClick={pinToCompare}
+          >
+            <PinIcon size={12} />
+            <span className="diff-pin-label">Pin to Compare</span>
           </button>
         </div>
       </div>

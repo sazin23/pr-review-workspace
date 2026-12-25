@@ -3,11 +3,9 @@ import {
   ArchiveIcon,
   CheckIcon,
   ChevronDownIcon,
-  FilterIcon,
   GearIcon,
   GitPullRequestClosedIcon,
   GitPullRequestDraftIcon,
-  ListUnorderedIcon,
   LockIcon,
   PlusIcon,
 } from "@primer/octicons-react";
@@ -23,9 +21,9 @@ export const prMetaParams = {
 
 const SUGGESTED_REVIEWERS = ["mira-chen", "alex-k", "priya-d"];
 const SUGGESTED_LABELS = [
-  { name: "charts", color: "#0969da", bg: "#ddf4ff" },
-  { name: "refactor", color: "#8250df", bg: "#fbefff" },
-  { name: "mobile-fix", color: "#1a7f37", bg: "#dafbe1" },
+  { name: "charts", color: "light-dark(#0969da, #4493f8)", bg: "light-dark(#ddf4ff, #121d2f)" },
+  { name: "refactor", color: "light-dark(#8250df, #ab7df8)", bg: "light-dark(#fbefff, #211830)" },
+  { name: "mobile-fix", color: "light-dark(#1a7f37, #3fb950)", bg: "light-dark(#dafbe1, #12261e)" },
 ];
 
 function PrMetaPane(_props: PaneProps<typeof prMetaParams>) {
@@ -52,16 +50,11 @@ function PrMetaPane(_props: PaneProps<typeof prMetaParams>) {
       <div className="meta-section">
         <div className="meta-section-head">
           <span>Activity (since this pull request was created)</span>
-          <FilterIcon size={14} className="gh-icon-muted" />
         </div>
         <div className="meta-empty">
           {meta.reviewers.length === 0 && meta.assignees.length === 0
             ? "No new activity"
             : `${meta.reviewers.length} reviewer(s) requested · ${meta.assignees.length} assignee(s)`}
-        </div>
-        <div className="meta-activity-link">
-          <ListUnorderedIcon size={14} className="gh-icon-muted" />
-          <span>View all activity</span>
         </div>
       </div>
 
@@ -112,7 +105,6 @@ function PrMetaPane(_props: PaneProps<typeof prMetaParams>) {
       <div className="meta-section">
         <div className="meta-section-head">
           <span>Assignees</span>
-          <GearIcon size={14} className="gh-icon-muted" />
         </div>
         {meta.assignees.length === 0 ? (
           <div className="meta-empty">
@@ -187,7 +179,6 @@ function PrMetaPane(_props: PaneProps<typeof prMetaParams>) {
       <div className="meta-section">
         <div className="meta-section-head">
           <span>Projects</span>
-          <GearIcon size={14} className="gh-icon-muted" />
         </div>
         <div className="meta-empty">None yet</div>
       </div>
@@ -195,7 +186,6 @@ function PrMetaPane(_props: PaneProps<typeof prMetaParams>) {
       <div className="meta-section">
         <div className="meta-section-head">
           <span>Milestone</span>
-          <GearIcon size={14} className="gh-icon-muted" />
         </div>
         <div className="meta-empty">No milestone</div>
       </div>
@@ -203,7 +193,6 @@ function PrMetaPane(_props: PaneProps<typeof prMetaParams>) {
       <div className="meta-section">
         <div className="meta-section-head">
           <span>Development</span>
-          <GearIcon size={14} className="gh-icon-muted" />
         </div>
         <div className="meta-empty">Linked issue: CBS-434</div>
       </div>

@@ -2,7 +2,7 @@
 
 A rework of the GitHub Pull Request review page built with **[Jali (`jali-layout`)](https://jali.ramizrahman.com/)**.
 
-Instead of jumping back and forth between separate Overview, Commits, Checks, and Files Changed pages, every part of a pull request lives in resizable, rearrangeable panes—while keeping GitHub's familiar Primer light look and top navigation.
+Instead of jumping back and forth between separate Overview, Commits, Checks, and Files Changed pages, every part of a pull request lives in resizable, rearrangeable panes—while keeping GitHub's familiar Primer look (light and dark) and top navigation.
 
 ## What You Can Do
 

@@ -33,8 +33,6 @@ export const DEFAULT_PR: PrContext = {
 export const FIRST_FILE_PATH = PR_FIXTURE.files[0]!.path;
 export const SECOND_FILE_PATH = PR_FIXTURE.files[5]!.path; // AppointmentAnalyticsPage.tsx
 export const DEFAULT_THREAD_ID = PR_FIXTURE.threads[0]!.id;
-export const DEFAULT_FAILING_RUN_ID =
-  PR_FIXTURE.checks.find((c) => c.conclusion === "failure")?.id ?? PR_FIXTURE.checks[0]!.id;
 
 export type PrPresetId = "triage" | "deep-audit" | "cross-file-compare";
 
@@ -53,7 +51,7 @@ export function buildPrPresets(pr: PrContext = DEFAULT_PR): PresetOptions[] {
           ),
           column(
             { weight: 1 },
-            pane(checksKind({ ...pr, runId: DEFAULT_FAILING_RUN_ID }), {
+            pane(checksKind(pr), {
               id: "checks",
               weight: 1,
             }),
@@ -85,15 +83,15 @@ export function buildPrPresets(pr: PrContext = DEFAULT_PR): PresetOptions[] {
             },
           ),
           column(
-            { weight: 1.05 },
+            // Fixed, so spare room goes to the diff
+            { px: 340 },
             pane(thread({ ...pr, threadId: DEFAULT_THREAD_ID }), {
               id: "thread-active",
               weight: 1.2,
             }),
             tabs(
               { id: "audit-shelf", weight: 0.9 },
-              pane(prOverview(pr), { id: "overview" }),
-              pane(checksKind({ ...pr, runId: DEFAULT_FAILING_RUN_ID }), { id: "checks" }),
+              pane(checksKind(pr), { id: "checks" }),
               pane(commitList({ ...pr }), { id: "commits" }),
             ),
           ),
@@ -127,7 +125,7 @@ export function buildPrPresets(pr: PrContext = DEFAULT_PR): PresetOptions[] {
           tabs(
             { id: "compare-rail", px: 270 },
             pane(prOverview(pr), { id: "overview", priority: "supporting" }),
-            pane(checksKind({ ...pr, runId: DEFAULT_FAILING_RUN_ID }), {
+            pane(checksKind(pr), {
               id: "checks",
               priority: "supporting",
             }),

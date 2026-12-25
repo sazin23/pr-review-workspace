@@ -13,7 +13,6 @@ import {
   ListOrderedIcon,
   ListUnorderedIcon,
   MentionIcon,
-  PaperclipIcon,
   QuoteIcon,
   SortDescIcon,
   TasklistIcon,
@@ -294,11 +293,10 @@ function CommentsFeedPane({ params, openBeside }: PaneProps<typeof commentsFeedP
               </div>
             )}
             <div className="composer-attach-hint">
-              <PaperclipIcon size={13} className="gh-icon-muted" />
               <span>
                 {dirty
                   ? "Draft protected by Jali unsaved guard"
-                  : "Paste, drop, or click to add files"}
+                  : "Markdown supported"}
               </span>
             </div>
           </div>

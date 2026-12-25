@@ -359,6 +359,24 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     jali.destroy();
   });
 
+  it("tells screen readers which file is selected, and marks it viewed with V", () => {
+    const { jali } = createTestJali({
+      panes: [...prPanes],
+      presets: buildPrPresets(DEFAULT_PR),
+      preset: "deep-audit",
+    });
+    render(<JaliRoot jali={jali} />);
+    const list = screen.getByLabelText("Changed files");
+    const active = () => document.getElementById(list.getAttribute("aria-activedescendant")!);
+    expect(active()?.getAttribute("aria-label")).toBe("EChart.tsx, added, not viewed");
+
+    fireEvent.keyDown(list, { key: "v" });
+    expect(active()?.getAttribute("aria-label")).toBe("EChart.tsx, added, viewed");
+    fireEvent.keyDown(list, { key: "j" });
+    expect(active()?.getAttribute("aria-label")).toBe("useResolvedCssColors.ts, added, not viewed");
+    jali.destroy();
+  });
+
   it("says a thread was not found instead of showing another one", () => {
     const { jali } = createTestJali({
       panes: [...prPanes],

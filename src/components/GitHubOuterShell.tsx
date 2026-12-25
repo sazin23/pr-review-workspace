@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AgentIcon,
-  BellIcon,
   BookmarkIcon,
   CheckCircleFillIcon,
   CheckIcon,
@@ -10,7 +9,6 @@ import {
   ColumnsIcon,
   CommandPaletteIcon,
   CommentIcon,
-  CopilotIcon,
   CopyIcon,
   FileDiffIcon,
   GearIcon,
@@ -22,8 +20,8 @@ import {
   InboxIcon,
   IssueOpenedIcon,
   MarkGithubIcon,
+  MoonIcon,
   NoteIcon,
-  PencilIcon,
   PlayIcon,
   PlusIcon,
   RepoLockedIcon,
@@ -31,11 +29,18 @@ import {
   ShieldIcon,
   SidebarCollapseIcon,
   SidebarExpandIcon,
+  SunIcon,
   TableIcon,
   ThreeBarsIcon,
   TriangleDownIcon,
 } from "@primer/octicons-react";
-import { useJali, useJaliModel, useJaliState } from "jali-layout/react";
+import {
+  useJali,
+  useJaliModel,
+  useJaliShortcut,
+  useJaliState,
+  useJaliTheme,
+} from "jali-layout/react";
 import { PR_FIXTURE } from "../data/prFixture";
 import {
   activateChecksTab,
@@ -52,6 +57,9 @@ import {
   useWorkspaceStore,
   workspaceStore,
 } from "../store/workspaceStore";
+
+/** GitHub's own pages. The demo shows their buttons for the look, but they lead nowhere. */
+const notInDemo = { disabled: true, title: "Not part of this demo" };
 
 export function GitHubOuterShell() {
   const jali = useJali();
@@ -72,7 +80,10 @@ export function GitHubOuterShell() {
   const reviewWrapRef = useRef<HTMLDivElement>(null);
   const reviewButtonRef = useRef<HTMLButtonElement>(null);
   const [copiedBranch, setCopiedBranch] = useState(false);
-  const [compactHeader, setCompactHeader] = useState(false);
+  // Collapsed at first: the panes need the height more than the branch details do
+  const [compactHeader, setCompactHeader] = useState(true);
+  const theme = useJaliTheme();
+  const paletteKeys = useJaliShortcut("palette.toggle");
 
   const failingChecks = checks.filter((c) => c.conclusion === "failure").length;
   const activeTab = deriveActiveTopTab(presetId, focusedId, focusedKind);
@@ -137,11 +148,12 @@ export function GitHubOuterShell() {
               <button
                 type="button"
                 className="gh-search-trigger"
+                aria-label="Search commands"
                 onClick={() => jali.dialogs.openPalette()}
               >
                 <SearchIcon size={15} className="gh-icon-muted" />
                 <span className="gh-search-text">
-                  Type <kbd className="gh-kbd mono">/</kbd> to search
+                  Search commands <kbd className="gh-kbd mono">{paletteKeys}</kbd>
                 </span>
               </button>
               <button
@@ -155,43 +167,21 @@ export function GitHubOuterShell() {
               </button>
             </div>
 
-            {/* Split Copilot Chat button: [Copilot | ▾] (exact Screenshot 1) */}
-            <div className="gh-copilot-split">
-              <button
-                type="button"
-                className="gh-copilot-main"
-                aria-label="Chat with Copilot"
-                title="Open Copilot / Workspace commands (⌘K)"
-                onClick={() => jali.dialogs.openPalette()}
-              >
-                <CopilotIcon size={16} />
-              </button>
-              <button
-                type="button"
-                className="gh-copilot-caret"
-                aria-label="Open Copilot menu"
-                title="Copilot options"
-                onClick={() => jali.dialogs.openPalette()}
-              >
-                <TriangleDownIcon size={12} />
-              </button>
-            </div>
-
             <div className="gh-global-divider" aria-hidden="true" />
-            <button type="button" className="gh-square-btn gh-square-btn-wide" aria-label="Create new">
+            <button type="button" className="gh-square-btn gh-square-btn-wide" aria-label="Create new" {...notInDemo}>
               <PlusIcon size={15} />
               <TriangleDownIcon size={12} />
             </button>
-            <button type="button" className="gh-square-btn" aria-label="Issues">
+            <button type="button" className="gh-square-btn" aria-label="Issues" {...notInDemo}>
               <IssueOpenedIcon size={15} />
             </button>
-            <button type="button" className="gh-square-btn" aria-label="Pull requests">
+            <button type="button" className="gh-square-btn" aria-label="Pull requests" {...notInDemo}>
               <GitPullRequestIcon size={15} />
             </button>
-            <button type="button" className="gh-square-btn" aria-label="Bookmarks">
+            <button type="button" className="gh-square-btn" aria-label="Bookmarks" {...notInDemo}>
               <BookmarkIcon size={15} />
             </button>
-            <button type="button" className="gh-square-btn" aria-label="Notifications">
+            <button type="button" className="gh-square-btn" aria-label="Notifications" {...notInDemo}>
               <InboxIcon size={15} />
             </button>
             <span className="gh-avatar gh-avatar-lg" title={PR_FIXTURE.author}>
@@ -263,7 +253,7 @@ export function GitHubOuterShell() {
             </span>
           )}
           <span className="gh-sticky-pr-number">#{PR_FIXTURE.number}</span>
-          <span className="gh-sticky-pr-title">{PR_FIXTURE.title}</span>
+          {compactHeader && <h1 className="gh-sticky-pr-title">{PR_FIXTURE.title}</h1>}
           <button
             type="button"
             className="gh-inline-icon-btn"
@@ -284,6 +274,7 @@ export function GitHubOuterShell() {
             type="button"
             className="gh-btn gh-btn-sm gh-strip-merge-btn"
             onClick={() => activateChecksTab(jali)}
+            aria-label="Merge status"
             title="Inspect merge status and checks"
           >
             {failingChecks > 0 ? (
@@ -291,7 +282,7 @@ export function GitHubOuterShell() {
             ) : (
               <CheckCircleFillIcon size={14} className="gh-icon-success" />
             )}
-            <span>Merge status</span>
+            <span className="gh-strip-label">Merge status</span>
           </button>
 
           <div
@@ -388,7 +379,7 @@ export function GitHubOuterShell() {
 
           <button
             type="button"
-            className="gh-strip-icon-btn"
+            className="gh-strip-icon-btn gh-strip-comments-btn"
             title="Focus Comments pane"
             aria-label="Focus Comments pane"
             onClick={() =>
@@ -400,11 +391,13 @@ export function GitHubOuterShell() {
           <button
             type="button"
             className="gh-strip-icon-btn"
-            title="Copilot & Workspace Commands (⌘K)"
-            aria-label="Copilot & Workspace Commands"
-            onClick={() => jali.dialogs.openPalette()}
+            title={theme === "dark" ? "Use light theme" : "Use dark theme"}
+            aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
+            onClick={() =>
+              jali.actions.changeSettings({ theme: theme === "dark" ? "light" : "dark" })
+            }
           >
-            <CopilotIcon size={14} />
+            {theme === "dark" ? <SunIcon size={14} /> : <MoonIcon size={14} />}
           </button>
           <button
             type="button"
@@ -423,36 +416,7 @@ export function GitHubOuterShell() {
       {!compactHeader && (
         <div className="gh-pr-hero">
           <div className="gh-container-xl">
-            <div className="gh-pr-hero-top">
-              <div className="gh-pr-hero-title-wrap">
-                <h1 className="gh-pr-hero-title">{PR_FIXTURE.title}</h1>
-                <button
-                  type="button"
-                  className="gh-inline-icon-btn"
-                  title="Edit title"
-                  aria-label="Edit title"
-                >
-                  <PencilIcon size={14} />
-                </button>
-              </div>
-              <div className="gh-pr-hero-actions">
-                <span className="gh-preview-pill">
-                  Preview <TriangleDownIcon size={12} />
-                </span>
-                <button type="button" className="gh-btn gh-btn-sm" title="Checkout branch options">
-                  <CodeIcon size={14} />
-                  <TriangleDownIcon size={12} />
-                </button>
-                <button
-                  type="button"
-                  className="gh-btn gh-btn-sm"
-                  aria-label="Notifications"
-                  title="Subscribed to notifications"
-                >
-                  <BellIcon size={14} />
-                </button>
-              </div>
-            </div>
+            <h1 className="gh-pr-hero-title">{PR_FIXTURE.title}</h1>
 
             <div className="gh-branch-row">
               <span className="gh-pr-state-pill" data-state={meta.prState}>
@@ -470,7 +434,6 @@ export function GitHubOuterShell() {
                       ? "Draft"
                       : "Closed"}
                 </span>
-                <TriangleDownIcon size={12} />
               </span>
               <span className="gh-avatar gh-avatar-sm">
                 {PR_FIXTURE.author.slice(0, 2).toUpperCase()}
@@ -480,7 +443,6 @@ export function GitHubOuterShell() {
               </span>
               <span className="gh-branch-chip mono">
                 <span>{PR_FIXTURE.baseBranch}</span>
-                <TriangleDownIcon size={12} />
               </span>
               <span className="gh-branch-arrow" aria-hidden="true">
                 ←
@@ -558,11 +520,6 @@ export function GitHubOuterShell() {
           </nav>
 
           <div className="gh-layout-controls">
-            {presetId === "cross-file-compare" && (
-              <span className="gh-preset-badge">
-                <ColumnsIcon size={12} /> Cross-File Compare
-              </span>
-            )}
             <div className="gh-preset-select-wrap">
               <ColumnsIcon size={13} className="gh-icon-muted" />
               <select
@@ -602,14 +559,6 @@ export function GitHubOuterShell() {
               title="Auto-arrange open panes"
             >
               Tidy
-            </button>
-            <button
-              type="button"
-              className="gh-btn gh-btn-sm"
-              onClick={() => jali.dialogs.openPalette()}
-              title="Open Jali command palette (⌘K / Ctrl+K)"
-            >
-              <kbd className="gh-kbd-inline mono">⌘K</kbd>
             </button>
           </div>
         </div>

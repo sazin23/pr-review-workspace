@@ -98,7 +98,7 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
               {fileName}:{threadItem.line}
             </span>
           </div>
-          <div className="meta-empty mono" style={{ fontSize: 11.5 }}>
+          <div className="meta-empty mono thread-path">
             {threadItem.path}
           </div>
         </div>
@@ -129,7 +129,12 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
         </div>
       )}
 
-      <pre className="thread-code-preview mono">
+      <pre
+        className="thread-code-preview mono"
+        tabIndex={0}
+        role="region"
+        aria-label="Commented code"
+      >
         {threadItem.codeContext.join("\n")}
       </pre>
 
@@ -226,8 +231,8 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
                 key={t.id}
                 className="timeline-role-badge mono"
                 style={{
-                  background: t.id === threadItem.id ? "#ddf4ff" : undefined,
-                  color: t.id === threadItem.id ? "#0969da" : undefined,
+                  background: t.id === threadItem.id ? "var(--gh-accent-subtle)" : undefined,
+                  color: t.id === threadItem.id ? "var(--gh-accent)" : undefined,
                 }}
               >
                 {t.path.split("/").pop()}:{t.line}

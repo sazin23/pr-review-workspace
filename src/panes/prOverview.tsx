@@ -4,7 +4,6 @@ import {
   CheckCircleFillIcon,
   CheckIcon,
   ChevronRightIcon,
-  PencilIcon,
   SmileyIcon,
   TriangleDownIcon,
 } from "@primer/octicons-react";
@@ -177,16 +176,8 @@ function PrOverviewPane({ params, openBeside }: PaneProps<typeof prOverviewParam
       <div className="gh-card">
         <div className="gh-card-header">
           <span>
-            Last edited by <strong style={{ color: "#1f2328" }}>{PR_FIXTURE.editedBy}</strong>{" "}
+            Last edited by <strong style={{ color: "var(--gh-fg-default)" }}>{PR_FIXTURE.editedBy}</strong>{" "}
             {PR_FIXTURE.editedAt}
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-              Edited <TriangleDownIcon size={12} />
-            </span>
-            <button type="button" className="gh-inline-icon-btn" aria-label="Edit description">
-              <PencilIcon size={13} />
-            </button>
           </span>
         </div>
         <div className="gh-card-body">
@@ -223,7 +214,7 @@ function PrOverviewPane({ params, openBeside }: PaneProps<typeof prOverviewParam
                 <span>{proveRan ? "Verification passed" : "Prove it works"}</span>
               </button>
               {proveRan && (
-                <span style={{ color: "#1a7f37", fontWeight: 500, fontSize: 12.5 }}>
+                <span style={{ color: "var(--gh-success-fg)", fontWeight: 500, fontSize: 12.5 }}>
                   Smoke checks verified ECharts canvas &amp; mobile card widths.
                 </span>
               )}

@@ -57,12 +57,15 @@ function FileTreePane({
   const selectedIndex = filtered.findIndex((f) => f.path === selectedPath);
   const viewedCount = PR_FIXTURE.files.filter((f) => viewedFiles[f.path]).length;
 
+  const optionId = (file: ChangedFile) => `${node.id}-file-${PR_FIXTURE.files.indexOf(file)}`;
+
   const makeRef = (file: ChangedFile) =>
     fileDiff({ repo: params.repo, number: params.number, path: file.path });
 
   const selectFile = (file: ChangedFile) => {
     const ref = makeRef(file);
     select(ref);
+    document.getElementById(optionId(file))?.scrollIntoView?.({ block: "nearest" });
   };
 
   const openFileCanonically = (file: ChangedFile) => {
@@ -111,6 +114,9 @@ function FileTreePane({
     } else if (e.key === "Enter" && selectedIndex >= 0) {
       e.preventDefault();
       openFileCanonically(filtered[selectedIndex]!);
+    } else if (e.key === "v" && !e.altKey && selectedIndex >= 0) {
+      e.preventDefault();
+      workspaceStore.toggleFileViewed(filtered[selectedIndex]!.path);
     }
   };
 
@@ -126,8 +132,10 @@ function FileTreePane({
     return (
       <div
         key={file.path}
+        id={optionId(file)}
         role="option"
         aria-selected={isSelected}
+        aria-label={`${file.name}, ${file.status}, ${isViewed ? "viewed" : "not viewed"}`}
         className="filetree-item"
         style={{ paddingLeft: `${10 + depth * 16}px` }}
         onClick={() => selectFile(file)}
@@ -147,19 +155,19 @@ function FileTreePane({
             <span className="gh-diffstat-del">-{file.deletions}</span>
           )}
         </span>
-        <button
-          type="button"
+        {/* For the pointer: an option can't hold a button. From the keyboard, V does the same. */}
+        <span
           className="filetree-viewed-btn"
-          aria-label={`Mark ${file.name} as viewed`}
-          aria-pressed={isViewed}
-          title={isViewed ? "Viewed" : "Mark viewed"}
+          aria-hidden="true"
+          data-viewed={isViewed ? "true" : undefined}
+          title={isViewed ? "Viewed (V)" : "Mark viewed (V)"}
           onClick={(e) => {
             e.stopPropagation();
             workspaceStore.toggleFileViewed(file.path);
           }}
         >
           <CheckIcon size={11} />
-        </button>
+        </span>
       </div>
     );
   };
@@ -208,6 +216,9 @@ function FileTreePane({
         role="listbox"
         aria-label="Changed files"
         tabIndex={0}
+        aria-activedescendant={
+          selectedIndex >= 0 ? optionId(filtered[selectedIndex]!) : undefined
+        }
         className="filetree-list"
         onKeyDown={onListKeyDown}
       >
