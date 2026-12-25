@@ -313,6 +313,34 @@
     box-shadow: inset 0 2px 0 0 var(--gh-success);
   }
 
+  /* Instant drop (layout/useInstantDrop.ts): Jali's slide is off for a drop, and the script plays a quicker one.
+     It also stops panes that only changed order from fading in as if they were new. */
+  .jali-layout[data-instant-drop] .jali-pane {
+    transition: none;
+  }
+
+  .jali-layout[data-instant-drop] .jali-divider {
+    opacity: 1;
+  }
+
+  /* Over the panes still sliding out of its way */
+  .jali-pane[data-just-dropped] {
+    z-index: 1;
+  }
+
+  /* What is left of the blue drop preview, fading */
+  .jali-pane[data-just-dropped]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 2px solid var(--jali-accent);
+    border-radius: inherit;
+    background: var(--jali-drop);
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .jali-pane-header {
     min-height: 36px;
     height: 36px;
