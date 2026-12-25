@@ -364,7 +364,7 @@ export function GitHubOuterShell() {
             title="Focus Comments pane"
             aria-label="Focus Comments pane"
             onClick={() =>
-              revealOrOpenPane(jali, "comments", commentsFeed({ ...DEFAULT_PR, filter: "all" }))
+              revealOrOpenPane(jali, "comments", commentsFeed(DEFAULT_PR))
             }
           >
             <CommentIcon size={14} />

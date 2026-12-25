@@ -39,8 +39,6 @@ function readInitialWorkspaceWidth(): WorkspaceWidth {
 }
 
 export interface WorkspaceSnapshot {
-  /** Unsaved composer drafts keyed by scope (e.g. "comments:acme-ui/clinic-web#128" or "thread:thread-echart-resize") */
-  drafts: Record<string, string>;
   /** Virtualized diff scrollTop offsets keyed by `${repo}#${number}:${path}` */
   diffScrollTop: Record<string, number>;
   /** Reviewed/viewed file paths */
@@ -63,17 +61,8 @@ export function diffScrollKey(repo: string, number: number, path: string): strin
   return `${repo}#${number}:${path}`;
 }
 
-export function commentsDraftKey(repo: string, number: number): string {
-  return `comments:${repo}#${number}`;
-}
-
-export function threadDraftKey(threadId: string): string {
-  return `thread:${threadId}`;
-}
-
 function createInitialState(): WorkspaceSnapshot {
   return {
-    drafts: {},
     diffScrollTop: {},
     viewedFiles: {},
     comments: PR_FIXTURE.comments.map((c) => ({ ...c })),
@@ -126,22 +115,6 @@ export const workspaceStore = {
     emit();
   },
 
-  getDraft(key: string): string {
-    return state.drafts[key] ?? "";
-  },
-
-  setDraft(key: string, text: string) {
-    if ((state.drafts[key] ?? "") === text) return;
-    const nextDrafts = { ...state.drafts };
-    if (text === "") {
-      delete nextDrafts[key];
-    } else {
-      nextDrafts[key] = text;
-    }
-    state = { ...state, drafts: nextDrafts };
-    emit();
-  },
-
   getDiffScroll(key: string): number {
     return state.diffScrollTop[key] ?? 0;
   },
@@ -165,7 +138,7 @@ export const workspaceStore = {
     emit();
   },
 
-  addComment(body: string, repo: string, number: number) {
+  addComment(body: string) {
     const trimmed = body.trim();
     if (!trimmed) return;
     const nextComment: TimelineComment = {
@@ -178,12 +151,9 @@ export const workspaceStore = {
       resolved: false,
       kind: "comment",
     };
-    const nextDrafts = { ...state.drafts };
-    delete nextDrafts[commentsDraftKey(repo, number)];
     state = {
       ...state,
       comments: [nextComment, ...state.comments],
-      drafts: nextDrafts,
     };
     emit();
   },
@@ -191,11 +161,8 @@ export const workspaceStore = {
   addThreadReply(threadId: string, body: string) {
     const trimmed = body.trim();
     if (!trimmed) return;
-    const nextDrafts = { ...state.drafts };
-    delete nextDrafts[threadDraftKey(threadId)];
     state = {
       ...state,
-      drafts: nextDrafts,
       threads: state.threads.map((t) =>
         t.id === threadId
           ? {

@@ -18,7 +18,7 @@ import {
   SortDescIcon,
   TasklistIcon,
 } from "@primer/octicons-react";
-import { keyHint, oneOf, optional } from "jali-layout";
+import { keyHint } from "jali-layout";
 import {
   definePane,
   useActivity,
@@ -31,32 +31,29 @@ import {
 import { PR_FIXTURE } from "../data/prFixture";
 import { paneIcons } from "../icons/githubIcons";
 import {
-  commentsDraftKey,
   useWorkspaceStore,
   workspaceStore,
 } from "../store/workspaceStore";
 import { commitList } from "./commitList";
 import { thread } from "./thread";
 
+type CommentFilter = "all" | "unresolved" | "mine";
+
 export const commentsFeedParams = {
   repo: String,
   number: Number,
-  filter: optional(oneOf("all", "unresolved", "mine")),
 };
 
-function CommentsFeedPane({
-  params,
-  openHere,
-  openBeside,
-}: PaneProps<typeof commentsFeedParams>) {
+function CommentsFeedPane({ params, openBeside }: PaneProps<typeof commentsFeedParams>) {
   const jali = useJali();
-  const activeFilter = params.filter ?? "all";
+  // Pane state, not a param: Jali treats a changed param as another object and would ask to discard the draft
+  const [activeFilter, setFilter] = usePaneState<CommentFilter>("filter", "all");
   const [sortOrder, setSortOrder] = usePaneState<"newest" | "oldest">("sort", "newest");
   const [composerTab, setComposerTab] = useState<"write" | "preview">("write");
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
 
-  const draftKey = commentsDraftKey(params.repo, params.number);
-  const draft = useWorkspaceStore((s) => s.drafts[draftKey] ?? "");
+  // Kept by Jali: survives folds, layout switches and reloads, and is cleared on discard
+  const [draft, setDraft] = usePaneState("draft", "");
   const comments = useWorkspaceStore((s) => s.comments);
   const prState = useWorkspaceStore((s) => s.meta.prState);
 
@@ -66,7 +63,8 @@ function CommentsFeedPane({
 
   const submitComment = () => {
     if (!draft.trim()) return;
-    workspaceStore.addComment(draft, params.repo, params.number);
+    workspaceStore.addComment(draft);
+    setDraft("");
     setComposerTab("write");
   };
 
@@ -94,13 +92,8 @@ function CommentsFeedPane({
     return sortOrder === "newest" ? base : [...base].reverse();
   }, [comments, activeFilter, sortOrder]);
 
-  const setFilter = (next: "all" | "unresolved" | "mine") => {
-    if (next === activeFilter) return;
-    openHere(commentsFeed({ ...params, filter: next }));
-  };
-
   const insertSnippet = (snippet: string) => {
-    workspaceStore.setDraft(draftKey, draft ? `${draft} ${snippet}` : snippet);
+    setDraft((prev) => (prev ? `${prev} ${snippet}` : snippet));
   };
 
   const onComposerKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -292,7 +285,7 @@ function CommentsFeedPane({
                 className="composer-textarea-inner"
                 placeholder="Leave a comment"
                 value={draft}
-                onChange={(e) => workspaceStore.setDraft(draftKey, e.target.value)}
+                onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={onComposerKeyDown}
               />
             ) : (

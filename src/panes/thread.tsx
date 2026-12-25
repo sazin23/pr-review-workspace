@@ -9,15 +9,12 @@ import {
   definePane,
   useActivity,
   useCommands,
+  usePaneState,
   useUnsaved,
   type PaneProps,
 } from "jali-layout/react";
 import { paneIcons } from "../icons/githubIcons";
-import {
-  threadDraftKey,
-  useWorkspaceStore,
-  workspaceStore,
-} from "../store/workspaceStore";
+import { useWorkspaceStore, workspaceStore } from "../store/workspaceStore";
 
 export const threadParams = {
   repo: String,
@@ -27,9 +24,9 @@ export const threadParams = {
 
 function ThreadPane({ params }: PaneProps<typeof threadParams>) {
   const threads = useWorkspaceStore((s) => s.threads);
-  const threadItem = threads.find((t) => t.id === params.threadId) ?? threads[0];
-  const draftKey = threadDraftKey(threadItem?.id ?? params.threadId);
-  const draft = useWorkspaceStore((s) => s.drafts[draftKey] ?? "");
+  const threadItem = threads.find((t) => t.id === params.threadId);
+  // Kept by Jali: survives folds, layout switches and reloads, and is cleared on discard
+  const [draft, setDraft] = usePaneState("draft", "");
   const [composerTab, setComposerTab] = useState<"write" | "preview">("write");
 
   const dirty = draft.trim().length > 0;
@@ -39,6 +36,7 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
   const submitReply = () => {
     if (!threadItem || !draft.trim()) return;
     workspaceStore.addThreadReply(threadItem.id, draft);
+    setDraft("");
     setComposerTab("write");
   };
 
@@ -47,7 +45,7 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
       id: "thread.reply",
       title: "Post reply to review thread",
       keys: keyHint("Mod+Enter"),
-      disabled: dirty ? false : "Write a reply first",
+      disabled: !threadItem ? "Thread not found" : dirty ? false : "Write a reply first",
       run: submitReply,
     },
     {
@@ -63,7 +61,15 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
   if (!threadItem) {
     return (
       <div className="pane-body">
-        <p className="meta-empty">No review thread selected.</p>
+        <p className="meta-empty">This review thread was not found.</p>
+        {dirty && (
+          <textarea
+            aria-label="Your unsent reply"
+            className="composer-textarea"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        )}
       </div>
     );
   }
@@ -180,7 +186,7 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
             className="composer-textarea"
             placeholder="Write a reply..."
             value={draft}
-            onChange={(e) => workspaceStore.setDraft(draftKey, e.target.value)}
+            onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onComposerKeyDown}
           />
         ) : (

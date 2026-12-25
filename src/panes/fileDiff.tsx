@@ -307,6 +307,13 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
       >
         {mode === "unified" ? (
           <table className="diff-table mono" aria-label={`Unified diff of ${file.name}`}>
+            {/* Fixed-layout tables size columns from the first row, and hunk rows merge cells */}
+            <colgroup>
+              <col className="diff-col-num" />
+              <col className="diff-col-num" />
+              <col className="diff-col-sign" />
+              <col />
+            </colgroup>
             <tbody>
               {file.hunks.map((hunk) => (
                 <FragmentHunkUnified
@@ -322,6 +329,14 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
           </table>
         ) : (
           <table className="diff-split-table mono" aria-label={`Split diff of ${file.name}`}>
+            <colgroup>
+              <col className="diff-col-num" />
+              <col className="diff-col-sign" />
+              <col />
+              <col className="diff-col-num" />
+              <col className="diff-col-sign" />
+              <col />
+            </colgroup>
             <tbody>
               {file.hunks.map((hunk) => (
                 <FragmentHunkSplit

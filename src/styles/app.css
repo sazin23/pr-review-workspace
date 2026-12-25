@@ -2393,8 +2393,15 @@
     vertical-align: middle;
   }
 
-  .diff-line-num {
+  .diff-col-num {
     width: 46px;
+  }
+
+  .diff-col-sign {
+    width: 24px;
+  }
+
+  .diff-line-num {
     padding: 0 10px;
     text-align: right;
     color: rgba(31, 35, 40, 0.55);
@@ -2403,7 +2410,6 @@
   }
 
   .diff-line-sign {
-    width: 24px;
     text-align: center;
     user-select: none;
     vertical-align: top;

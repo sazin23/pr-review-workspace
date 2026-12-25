@@ -49,7 +49,7 @@ export function buildPrPresets(pr: PrContext = DEFAULT_PR): PresetOptions[] {
           column(
             { weight: 2.15 },
             pane(prOverview(pr), { id: "overview", weight: 1.15 }),
-            pane(commentsFeed({ ...pr, filter: "all" }), { id: "comments", weight: 1 }),
+            pane(commentsFeed(pr), { id: "comments", weight: 1 }),
           ),
           column(
             { weight: 1 },
@@ -121,7 +121,7 @@ export function buildPrPresets(pr: PrContext = DEFAULT_PR): PresetOptions[] {
             row(
               { weight: 1 },
               pane(commitList({ ...pr }), { id: "commits" }),
-              pane(commentsFeed({ ...pr, filter: "all" }), { id: "comments" }),
+              pane(commentsFeed(pr), { id: "comments" }),
             ),
           ),
           tabs(

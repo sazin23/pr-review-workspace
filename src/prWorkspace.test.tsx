@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { memoryLocation, memoryStorage } from "jali-layout";
 import { JaliRoot } from "jali-layout/react";
 import {
   answerDiscard,
   createTestJali,
   discardQuestion,
+  paneStateOf,
   reportUnsaved,
 } from "jali-layout/testing";
 import {
@@ -25,6 +26,7 @@ import {
   prPanes,
 } from "./layout/presets";
 import { fileDiff } from "./panes/fileDiff";
+import { thread } from "./panes/thread";
 import { PR_FIXTURE } from "./data/prFixture";
 import { diffScrollKey, workspaceStore } from "./store/workspaceStore";
 
@@ -284,14 +286,45 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     expect(restoredEl).not.toBeNull();
     expect(restoredEl!.scrollTop).toBe(240);
 
-    // Also verify draft composer text survives in external store
-    const textarea = screen.getByLabelText("Leave a comment");
-    fireEvent.change(textarea, { target: { value: "Looks great overall!" } });
-    expect(workspaceStore.getDraft(`comments:${DEFAULT_PR.repo}#${DEFAULT_PR.number}`)).toBe(
-      "Looks great overall!",
-    );
-
     jali.destroy();
     jali2.destroy();
+  });
+
+  it("keeps a comment draft and sort order when the filter changes, and drops the draft on discard", () => {
+    const { jali } = makeTestWorkspace();
+    render(<JaliRoot jali={jali} />);
+    const composer = () => screen.getByLabelText<HTMLTextAreaElement>("Leave a comment");
+
+    fireEvent.click(screen.getByLabelText("Sort comments (newest)"));
+    fireEvent.change(composer(), { target: { value: "Looks great overall!" } });
+    expect(paneStateOf(jali, "comments")?.draft).toBe("Looks great overall!");
+
+    fireEvent.click(screen.getByText("Mine", { selector: "button" }));
+    expect(discardQuestion(jali)).toBeNull();
+    expect(paneStateOf(jali, "comments")?.filter).toBe("mine");
+    expect(composer().value).toBe("Looks great overall!");
+    expect(screen.getByLabelText("Sort comments (oldest)")).toBeDefined();
+
+    act(() => {
+      jali.actions.preset("deep-audit");
+    });
+    act(() => {
+      answerDiscard(jali, "discard");
+    });
+    act(() => {
+      jali.actions.preset("triage");
+    });
+    expect(composer().value).toBe("");
+    jali.destroy();
+  });
+
+  it("says a thread was not found instead of showing another one", () => {
+    const { jali } = createTestJali({
+      panes: [...prPanes],
+      layout: thread({ ...DEFAULT_PR, threadId: "thread-gone" }),
+    });
+    render(<JaliRoot jali={jali} />);
+    expect(screen.getByText("This review thread was not found.")).toBeDefined();
+    jali.destroy();
   });
 });

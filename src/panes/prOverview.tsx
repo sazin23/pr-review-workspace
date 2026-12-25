@@ -56,7 +56,7 @@ function PrOverviewPane({ params, openBeside }: PaneProps<typeof prOverviewParam
       if (existing.where === "tucked") jali.actions.putBack(existing.id);
       jali.actions.focus(existing.id);
     } else {
-      openBeside(commentsFeed({ repo: params.repo, number: params.number, filter: "all" }));
+      openBeside(commentsFeed({ repo: params.repo, number: params.number }));
     }
   };
 
