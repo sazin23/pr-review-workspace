@@ -40,3 +40,4 @@ pnpm test       # Run the deterministic Jali layout and guard tests
 pnpm typecheck  # Run TypeScript type checking
 pnpm build      # Typecheck and build for production
 ```
+
