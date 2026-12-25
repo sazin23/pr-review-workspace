@@ -15,6 +15,7 @@ import {
 } from "jali-layout/react";
 import { paneIcons } from "../icons/githubIcons";
 import { useWorkspaceStore, workspaceStore } from "../store/workspaceStore";
+import { threadFromLineId } from "../utils/lineThread";
 
 export const threadParams = {
   repo: String,
@@ -24,7 +25,8 @@ export const threadParams = {
 
 function ThreadPane({ params }: PaneProps<typeof threadParams>) {
   const threads = useWorkspaceStore((s) => s.threads);
-  const threadItem = threads.find((t) => t.id === params.threadId);
+  const postedThread = threads.find((t) => t.id === params.threadId);
+  const threadItem = postedThread ?? threadFromLineId(params.threadId);
   // Kept by Jali: survives folds, layout switches and reloads, and is cleared on discard
   const [draft, setDraft] = usePaneState("draft", "");
   const [composerTab, setComposerTab] = useState<"write" | "preview">("write");
@@ -35,7 +37,7 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
 
   const submitReply = () => {
     if (!threadItem || !draft.trim()) return;
-    workspaceStore.addThreadReply(threadItem.id, draft);
+    workspaceStore.addThreadReply(threadItem, draft);
     setDraft("");
     setComposerTab("write");
   };
@@ -51,9 +53,9 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
     {
       id: "thread.toggle-resolve",
       title: threadItem?.resolved ? "Unresolve conversation" : "Resolve conversation",
-      disabled: threadItem ? false : "No thread selected",
+      disabled: postedThread ? false : "Post a comment first",
       run: () => {
-        if (threadItem) workspaceStore.toggleThreadResolved(threadItem.id);
+        if (postedThread) workspaceStore.toggleThreadResolved(postedThread.id);
       },
     },
   ]);
@@ -100,13 +102,15 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
             {threadItem.path}
           </div>
         </div>
-        <button
-          type="button"
-          className="gh-btn gh-btn-sm"
-          onClick={() => workspaceStore.toggleThreadResolved(threadItem.id)}
-        >
-          {threadItem.resolved ? "Unresolve conversation" : "Resolve conversation"}
-        </button>
+        {postedThread && (
+          <button
+            type="button"
+            className="gh-btn gh-btn-sm"
+            onClick={() => workspaceStore.toggleThreadResolved(threadItem.id)}
+          >
+            {threadItem.resolved ? "Unresolve conversation" : "Resolve conversation"}
+          </button>
+        )}
       </div>
 
       {threadItem.resolved && (
@@ -239,7 +243,12 @@ function ThreadPane({ params }: PaneProps<typeof threadParams>) {
 
 export const thread = definePane("thread", {
   params: threadParams,
-  title: ({ threadId }) => `Thread · ${threadId.replace(/^thread-/, "")}`,
+  title: ({ threadId }) => {
+    const started = threadFromLineId(threadId);
+    return started
+      ? `Thread · ${started.path.split("/").pop()}:${started.line}`
+      : `Thread · ${threadId.replace(/^thread-/, "")}`;
+  },
   icon: paneIcons.thread,
   width: { min: 260, comfortable: 320, max: 460 },
   height: { min: 200 },

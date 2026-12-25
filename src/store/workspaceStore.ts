@@ -19,10 +19,12 @@ export interface PrMetaState {
 }
 
 export type WorkspaceWidth = number | "full";
+export type DiffMode = "unified" | "split";
 
 export const DEFAULT_WORKSPACE_WIDTH = 1280;
 export const MIN_WORKSPACE_WIDTH = 760;
 const WIDTH_STORAGE_KEY = "gh-pr:workspace-width";
+const DIFF_MODE_STORAGE_KEY = "gh-pr:diff-mode";
 
 function readInitialWorkspaceWidth(): WorkspaceWidth {
   try {
@@ -36,6 +38,14 @@ function readInitialWorkspaceWidth(): WorkspaceWidth {
     // ignore storage failures in restricted environments
   }
   return DEFAULT_WORKSPACE_WIDTH;
+}
+
+function readInitialDiffMode(): DiffMode {
+  try {
+    return localStorage.getItem(DIFF_MODE_STORAGE_KEY) === "split" ? "split" : "unified";
+  } catch {
+    return "unified";
+  }
 }
 
 export interface WorkspaceSnapshot {
@@ -55,6 +65,8 @@ export interface WorkspaceSnapshot {
   reviewSubmitted: null | { verdict: "comment" | "approve" | "request-changes"; summary: string; at: string };
   /** Customizable centered workspace container width (px or "full") */
   workspaceWidth: WorkspaceWidth;
+  /** How every diff is shown, remembered on this device */
+  diffMode: DiffMode;
 }
 
 export function diffScrollKey(repo: string, number: number, path: string): string {
@@ -88,6 +100,7 @@ function createInitialState(): WorkspaceSnapshot {
     },
     reviewSubmitted: null,
     workspaceWidth: readInitialWorkspaceWidth(),
+    diffMode: readInitialDiffMode(),
   };
 }
 
@@ -158,28 +171,25 @@ export const workspaceStore = {
     emit();
   },
 
-  addThreadReply(threadId: string, body: string) {
+  /** Posts a comment to a thread. A thread started on a diff line is stored with its first comment. */
+  addThreadReply(thread: ReviewThread, body: string) {
     const trimmed = body.trim();
     if (!trimmed) return;
+    const reply = {
+      id: `tr-${Date.now()}`,
+      author: PR_FIXTURE.author,
+      role: "Author" as const,
+      createdAt: "just now",
+      body: trimmed,
+    };
+    const stored = state.threads.some((t) => t.id === thread.id);
     state = {
       ...state,
-      threads: state.threads.map((t) =>
-        t.id === threadId
-          ? {
-              ...t,
-              replies: [
-                ...t.replies,
-                {
-                  id: `tr-${Date.now()}`,
-                  author: PR_FIXTURE.author,
-                  role: "Author",
-                  createdAt: "just now",
-                  body: trimmed,
-                },
-              ],
-            }
-          : t,
-      ),
+      threads: stored
+        ? state.threads.map((t) =>
+            t.id === thread.id ? { ...t, replies: [...t.replies, reply] } : t,
+          )
+        : [...state.threads, { ...thread, replies: [reply] }],
     };
     emit();
   },
@@ -195,37 +205,6 @@ export const workspaceStore = {
       ),
     };
     emit();
-  },
-
-  createThreadOnLine(path: string, line: number, codeLine: string, initialBody?: string): string {
-    const existing = state.threads.find((t) => t.path === path && t.line === line);
-    if (existing) return existing.id;
-    const id = `thread-line-${path.split("/").pop()?.replace(/\W+/g, "-") ?? "file"}-${line}`;
-    const newThread: ReviewThread = {
-      id,
-      path,
-      line,
-      side: "add",
-      codeContext: [`${line}  ${codeLine}`],
-      resolved: false,
-      replies: initialBody
-        ? [
-            {
-              id: `tr-${Date.now()}`,
-              author: PR_FIXTURE.author,
-              role: "Author",
-              createdAt: "just now",
-              body: initialBody,
-            },
-          ]
-        : [],
-    };
-    state = {
-      ...state,
-      threads: [...state.threads, newThread],
-    };
-    emit();
-    return id;
   },
 
   rerunCheck(runId: string) {
@@ -334,6 +313,17 @@ export const workspaceStore = {
       if (typeof localStorage !== "undefined") {
         localStorage.setItem(WIDTH_STORAGE_KEY, String(next));
       }
+    } catch {
+      // ignore storage errors
+    }
+    emit();
+  },
+
+  setDiffMode(diffMode: DiffMode) {
+    if (state.diffMode === diffMode) return;
+    state = { ...state, diffMode };
+    try {
+      localStorage.setItem(DIFF_MODE_STORAGE_KEY, diffMode);
     } catch {
       // ignore storage errors
     }

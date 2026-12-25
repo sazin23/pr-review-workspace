@@ -58,7 +58,7 @@ function FileTreePane({
   const viewedCount = PR_FIXTURE.files.filter((f) => viewedFiles[f.path]).length;
 
   const makeRef = (file: ChangedFile) =>
-    fileDiff({ repo: params.repo, number: params.number, path: file.path, mode: "unified" });
+    fileDiff({ repo: params.repo, number: params.number, path: file.path });
 
   const selectFile = (file: ChangedFile) => {
     const ref = makeRef(file);

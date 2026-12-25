@@ -2425,23 +2425,29 @@
     color: #1f2328;
   }
 
-  .diff-row-add .diff-line-num {
+  .diff-row-add .diff-line-num,
+  .diff-line-num.diff-row-add {
     background: #aceebb;
     color: #1f2328;
   }
 
   .diff-row-add .diff-line-sign,
-  .diff-row-add .diff-line-code {
+  .diff-line-sign.diff-row-add,
+  .diff-row-add .diff-line-code,
+  .diff-line-code.diff-row-add {
     background: #dafbe1;
   }
 
-  .diff-row-del .diff-line-num {
+  .diff-row-del .diff-line-num,
+  .diff-line-num.diff-row-del {
     background: #ffcecb;
     color: #1f2328;
   }
 
   .diff-row-del .diff-line-sign,
-  .diff-row-del .diff-line-code {
+  .diff-line-sign.diff-row-del,
+  .diff-row-del .diff-line-code,
+  .diff-line-code.diff-row-del {
     background: #ffebe9;
   }
 
@@ -2492,7 +2498,10 @@
     padding: 0;
   }
 
-  tr:hover .diff-add-thread-btn,
+  .diff-table tr:hover .diff-add-thread-btn,
+  .diff-split-table .diff-line-num:hover + .diff-line-sign .diff-add-thread-btn,
+  .diff-split-table .diff-line-sign:hover .diff-add-thread-btn,
+  .diff-split-table .diff-line-sign:has(+ .diff-line-code:hover) .diff-add-thread-btn,
   .diff-add-thread-btn:focus-visible {
     opacity: 1;
   }

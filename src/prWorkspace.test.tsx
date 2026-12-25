@@ -29,6 +29,7 @@ import { fileDiff } from "./panes/fileDiff";
 import { thread } from "./panes/thread";
 import { PR_FIXTURE } from "./data/prFixture";
 import { diffScrollKey, workspaceStore } from "./store/workspaceStore";
+import { lineThreadId } from "./utils/lineThread";
 
 function makeTestWorkspace(size = { width: 1440, height: 900 }, search?: string) {
   return createTestJali({
@@ -44,6 +45,7 @@ function makeTestWorkspace(size = { width: 1440, height: 900 }, search?: string)
 
 afterEach(() => {
   cleanup();
+  workspaceStore.setDiffMode("unified");
   workspaceStore.reset();
   vi.useRealTimers();
 });
@@ -57,13 +59,12 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     expect(diffPanesBefore).toHaveLength(2);
     expect(diffPanesBefore.map((p) => p.id)).toEqual(["diff-primary", "diff-secondary"]);
 
-    // Opening an already-open path—even with a different diff mode ("split" vs "unified")—focuses it instead of duplicating
+    // Opening an already-open path focuses it instead of duplicating
     const focusRes = openCanonicalFileDiff(
       jali,
       "diff-primary",
       SECOND_FILE_PATH,
       DEFAULT_PR,
-      "split",
     );
     expect(focusRes).toMatchObject({ ok: true, pane: "diff-secondary" });
     expect(jali.get().view.focused).toBe("diff-secondary");
@@ -84,10 +85,10 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
 
     const primaryBefore = jali.model().pane("diff-primary");
     expect(primaryBefore?.ref).toEqual(
-      fileDiff({ ...DEFAULT_PR, path: FIRST_FILE_PATH, mode: "unified" }),
+      fileDiff({ ...DEFAULT_PR, path: FIRST_FILE_PATH }),
     );
 
-    const nextRef = fileDiff({ ...DEFAULT_PR, path: SECOND_FILE_PATH, mode: "unified" });
+    const nextRef = fileDiff({ ...DEFAULT_PR, path: SECOND_FILE_PATH });
     expect(jali.actions.select("files", nextRef)).toMatchObject({ ok: true });
     vi.advanceTimersByTime(200);
 
@@ -315,6 +316,46 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
       jali.actions.preset("triage");
     });
     expect(composer().value).toBe("");
+    jali.destroy();
+  });
+
+  it("stores a thread started on a diff line only once its first comment is posted", () => {
+    const threadId = lineThreadId(FIRST_FILE_PATH, { side: "add", line: 5 });
+    const { jali } = createTestJali({
+      panes: [...prPanes],
+      layout: thread({ ...DEFAULT_PR, threadId }),
+    });
+    const before = workspaceStore.getSnapshot().threads.length;
+    render(<JaliRoot jali={jali} />);
+    expect(screen.getByText("EChart.tsx:5")).toBeDefined();
+    expect(workspaceStore.getSnapshot().threads).toHaveLength(before);
+
+    fireEvent.change(screen.getByLabelText("Reply to review thread"), {
+      target: { value: "Why this name?" },
+    });
+    fireEvent.click(screen.getByText("Reply", { selector: "button" }));
+    const threads = workspaceStore.getSnapshot().threads;
+    expect(threads).toHaveLength(before + 1);
+    expect(threads.at(-1)).toMatchObject({ id: threadId, line: 5, replies: [{ body: "Why this name?" }] });
+    jali.destroy();
+  });
+
+  it("keeps split view, with comment buttons, when another file is selected", () => {
+    vi.useFakeTimers();
+    workspaceStore.setDiffMode("split");
+    const { jali } = createTestJali({
+      panes: [...prPanes],
+      presets: buildPrPresets(DEFAULT_PR),
+      preset: "deep-audit",
+    });
+    render(<JaliRoot jali={jali} />);
+    act(() => {
+      jali.actions.select("files", fileDiff({ ...DEFAULT_PR, path: SECOND_FILE_PATH }));
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.getByLabelText("Split diff of AppointmentAnalyticsPage.tsx")).toBeDefined();
+    expect(screen.getAllByLabelText(/^Comment on line/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/^Comment on deleted line/).length).toBeGreaterThan(0);
     jali.destroy();
   });
 

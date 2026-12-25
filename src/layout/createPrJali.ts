@@ -66,10 +66,9 @@ export function openCanonicalFileDiff(
   jali: Jali<any, any>,
   sourcePaneId: string,
   path: string,
-  pr: PrContext = DEFAULT_PR,
-  mode: 'unified' | 'split' = 'unified'
+  pr: PrContext = DEFAULT_PR
 ): ActionResult {
-  const ref = fileDiff({ repo: pr.repo, number: pr.number, path, mode })
+  const ref = fileDiff({ repo: pr.repo, number: pr.number, path })
   const existing = jali.model().paneOf(ref)
   if (existing) {
     if (existing.where === 'tucked') {

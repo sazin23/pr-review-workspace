@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AgentIcon,
   BellIcon,
@@ -69,6 +69,8 @@ export function GitHubOuterShell() {
     "comment",
   );
   const [reviewSummary, setReviewSummary] = useState("");
+  const reviewWrapRef = useRef<HTMLDivElement>(null);
+  const reviewButtonRef = useRef<HTMLButtonElement>(null);
   const [copiedBranch, setCopiedBranch] = useState(false);
   const [compactHeader, setCompactHeader] = useState(false);
 
@@ -81,11 +83,26 @@ export function GitHubOuterShell() {
     setTimeout(() => setCopiedBranch(false), 1400);
   };
 
+  // The summary is kept, so closing by accident loses nothing
+  const closeReview = () => {
+    setReviewOpen(false);
+    reviewButtonRef.current?.focus();
+  };
+
   const handleSubmitReview = () => {
     workspaceStore.submitReview(reviewVerdict, reviewSummary);
     setReviewSummary("");
-    setReviewOpen(false);
+    closeReview();
   };
+
+  useEffect(() => {
+    if (!reviewOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!reviewWrapRef.current?.contains(e.target as Node)) setReviewOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [reviewOpen]);
 
   return (
     <header className="gh-shell" data-jali-chrome="">
@@ -277,8 +294,17 @@ export function GitHubOuterShell() {
             <span>Merge status</span>
           </button>
 
-          <div className="gh-popover-wrap">
+          <div
+            ref={reviewWrapRef}
+            className="gh-popover-wrap"
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || !reviewOpen) return;
+              e.preventDefault(); // claimed: Jali leaves this Esc alone
+              closeReview();
+            }}
+          >
             <button
+              ref={reviewButtonRef}
               type="button"
               className="gh-btn gh-btn-sm gh-btn-primary gh-strip-review-btn"
               aria-expanded={reviewOpen}
@@ -292,6 +318,8 @@ export function GitHubOuterShell() {
               <div className="gh-popover" role="dialog" aria-label="Submit pull request review">
                 <h2 className="gh-popover-title">Finish your review</h2>
                 <textarea
+                  autoFocus
+                  aria-label="Review summary"
                   className="composer-textarea-inner"
                   style={{ minHeight: 76 }}
                   placeholder="Leave a comment"
@@ -340,7 +368,7 @@ export function GitHubOuterShell() {
                   <button
                     type="button"
                     className="gh-btn gh-btn-sm"
-                    onClick={() => setReviewOpen(false)}
+                    onClick={closeReview}
                   >
                     Cancel
                   </button>

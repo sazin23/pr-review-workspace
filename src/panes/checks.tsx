@@ -104,7 +104,7 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
   const headCommit = PR_FIXTURE.commits[PR_FIXTURE.commits.length - 1]!;
 
   const openAnnotatedFile = (path: string) => {
-    const ref = fileDiff({ repo: params.repo, number: params.number, path, mode: "unified" });
+    const ref = fileDiff({ repo: params.repo, number: params.number, path });
     const existing = jali.model().paneOf(ref);
     if (existing) {
       if (existing.where === "tucked") jali.actions.putBack(existing.id);

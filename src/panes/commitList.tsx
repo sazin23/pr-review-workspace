@@ -49,7 +49,7 @@ function CommitListPane({ params, openHere, openBeside }: PaneProps<typeof commi
   }, [visibleCommits]);
 
   const openCommitFile = (path: string) => {
-    const ref = fileDiff({ repo: params.repo, number: params.number, path, mode: "unified" });
+    const ref = fileDiff({ repo: params.repo, number: params.number, path });
     const existing = jali.model().paneOf(ref);
     if (existing) {
       if (existing.where === "tucked") jali.actions.putBack(existing.id);

@@ -76,7 +76,7 @@ export function buildPrPresets(pr: PrContext = DEFAULT_PR): PresetOptions[] {
           }),
           // Linked to fileTree with follows: true
           pane(
-            fileDiff({ ...pr, path: FIRST_FILE_PATH, mode: "unified" }),
+            fileDiff({ ...pr, path: FIRST_FILE_PATH }),
             {
               id: "diff-primary",
               weight: 2.2,
@@ -109,11 +109,11 @@ export function buildPrPresets(pr: PrContext = DEFAULT_PR): PresetOptions[] {
             { weight: 3.1 },
             row(
               { weight: 1.45 },
-              pane(fileDiff({ ...pr, path: FIRST_FILE_PATH, mode: "unified" }), {
+              pane(fileDiff({ ...pr, path: FIRST_FILE_PATH }), {
                 id: "diff-primary",
                 kept: true,
               }),
-              pane(fileDiff({ ...pr, path: SECOND_FILE_PATH, mode: "unified" }), {
+              pane(fileDiff({ ...pr, path: SECOND_FILE_PATH }), {
                 id: "diff-secondary",
                 kept: true,
               }),
