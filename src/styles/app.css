@@ -1295,6 +1295,20 @@
     background: var(--gh-danger-subtle);
   }
 
+  /* The review popover and notifications fade in; they leave at once */
+  @media (prefers-reduced-motion: no-preference) {
+    .gh-popover,
+    .gh-toast {
+      animation: gh-fade-in 120ms ease-out;
+    }
+  }
+
+  @keyframes gh-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
   /* =========================================================================
      Shared Pane Inner Patterns
      ========================================================================= */
