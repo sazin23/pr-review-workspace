@@ -50,6 +50,7 @@ import {
   deriveActiveTopTab,
 } from "../layout/createPrJali";
 import { goToPane } from "../layout/paneActions";
+import { goToThread } from "../layout/reviewFlow";
 import { commentsFeed } from "../panes/commentsFeed";
 import {
   DEFAULT_WORKSPACE_WIDTH,
@@ -68,7 +69,8 @@ export function GitHubOuterShell() {
 
   const checks = useWorkspaceStore((s) => s.checks);
   const meta = useWorkspaceStore((s) => s.meta);
-  const reviewSubmitted = useWorkspaceStore((s) => s.reviewSubmitted);
+  const reviewSubmitted = useWorkspaceStore((s) => s.work.review);
+  const pending = useWorkspaceStore((s) => s.work.pending);
   const workspaceWidth = useWorkspaceStore((s) => s.workspaceWidth);
 
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -76,6 +78,9 @@ export function GitHubOuterShell() {
     "comment",
   );
   const [reviewSummary, setReviewSummary] = useState("");
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const nothingToSay =
+    reviewVerdict !== "approve" && pending.length === 0 && !reviewSummary.trim();
   const reviewWrapRef = useRef<HTMLDivElement>(null);
   const reviewButtonRef = useRef<HTMLButtonElement>(null);
   const [copiedBranch, setCopiedBranch] = useState(false);
@@ -300,13 +305,46 @@ export function GitHubOuterShell() {
               aria-expanded={reviewOpen}
               onClick={() => setReviewOpen((v) => !v)}
             >
-              <span>{reviewSubmitted ? "Review submitted" : "Submit review"}</span>
-              {reviewSubmitted ? <CheckIcon size={13} /> : <TriangleDownIcon size={12} />}
+              <span>
+                {pending.length > 0
+                  ? "Finish review"
+                  : reviewSubmitted
+                    ? "Review submitted"
+                    : "Submit review"}
+              </span>
+              {pending.length > 0 ? (
+                <span className="gh-counter gh-counter-on-primary">{pending.length}</span>
+              ) : reviewSubmitted ? (
+                <CheckIcon size={13} />
+              ) : (
+                <TriangleDownIcon size={12} />
+              )}
             </button>
 
             {reviewOpen && (
               <div className="gh-popover" role="dialog" aria-label="Submit pull request review">
                 <h2 className="gh-popover-title">Finish your review</h2>
+                {pending.length > 0 && (
+                  <ul className="pending-list" aria-label="Pending comments">
+                    {pending.map(({ thread: at, reply }) => (
+                      <li key={reply.id}>
+                        <button
+                          type="button"
+                          className="pending-item"
+                          onClick={() => {
+                            setReviewOpen(false);
+                            goToThread(jali, focusedId ?? jali.model().panes[0]!.id, at);
+                          }}
+                        >
+                          <span className="mono">
+                            {at.path.split("/").pop()}:{at.line}
+                          </span>
+                          <span className="pending-item-body">{reply.body}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <textarea
                   autoFocus
                   aria-label="Review summary"
@@ -355,6 +393,20 @@ export function GitHubOuterShell() {
                   </label>
                 </div>
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
+                  {pending.length > 0 && (
+                    <button
+                      type="button"
+                      className="gh-btn gh-btn-sm gh-btn-ghost"
+                      style={{ marginRight: "auto" }}
+                      onBlur={() => setConfirmDiscard(false)}
+                      onClick={() => {
+                        if (confirmDiscard) workspaceStore.discardReview();
+                        setConfirmDiscard(!confirmDiscard);
+                      }}
+                    >
+                      {confirmDiscard ? "Really discard?" : "Discard pending"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="gh-btn gh-btn-sm"
@@ -365,6 +417,8 @@ export function GitHubOuterShell() {
                   <button
                     type="button"
                     className="gh-btn gh-btn-sm gh-btn-primary"
+                    disabled={nothingToSay}
+                    title={nothingToSay ? "Write a summary, or add comments to your review" : undefined}
                     onClick={handleSubmitReview}
                   >
                     Submit review

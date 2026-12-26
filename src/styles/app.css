@@ -2494,6 +2494,57 @@
   /* =========================================================================
      Pane 6: thread
      ========================================================================= */
+  .timeline-item[data-pending='true'] {
+    border-color: var(--gh-attention);
+  }
+
+  .pending-badge {
+    border-color: var(--gh-attention);
+    color: var(--gh-attention);
+  }
+
+  .gh-counter-on-primary {
+    background: rgba(0, 0, 0, 0.25);
+    color: #ffffff;
+  }
+
+  .pending-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 168px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .pending-item {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px 8px;
+    border: 1px solid var(--gh-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--gh-accent);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pending-item:hover {
+    background: var(--gh-canvas-subtle);
+  }
+
+  .pending-item-body {
+    color: var(--gh-fg-default);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .thread-nav {
     display: flex;
     align-items: center;

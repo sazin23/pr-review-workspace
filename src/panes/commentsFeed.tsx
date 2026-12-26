@@ -34,6 +34,7 @@ import {
   workspaceStore,
 } from "../store/workspaceStore";
 import { showIn } from "../layout/paneActions";
+import { when } from "../utils/time";
 import { commitList } from "./commitList";
 import { thread } from "./thread";
 
@@ -378,7 +379,7 @@ function CommentsFeedPane({ params, node }: PaneProps<typeof commentsFeedParams>
                 </span>
                 <strong>{item.author}</strong>
                 {item.role && <span className="timeline-role-badge">{item.role}</span>}
-                <span className="timeline-item-time">commented {item.createdAt}</span>
+                <span className="timeline-item-time">{item.kind === "review" ? "reviewed" : "commented"} {when(item.createdAt)}</span>
               </span>
               {item.threadId && (
                 <button

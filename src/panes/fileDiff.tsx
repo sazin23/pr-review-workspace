@@ -86,13 +86,24 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
   const [copied, setCopied] = useState(false);
 
   const scrollKey = diffScrollKey(params.repo, params.number, params.path);
-  const viewed = useWorkspaceStore((s) => !!s.viewedFiles[params.path]);
+  const viewed = useWorkspaceStore((s) => !!s.work.viewedFiles[params.path]);
   const allThreads = useWorkspaceStore((s) => s.threads);
   const threads = useMemo(
     () => allThreads.filter((t) => t.path === params.path),
     [allThreads, params.path],
   );
-  const threadsByLine = useMemo(() => new Map(threads.map((t) => [lineKey(t), t])), [threads]);
+  const pending = useWorkspaceStore((s) => s.work.pending);
+  const threadsByLine = useMemo(() => {
+    const byLine: ThreadsByLine = new Map(
+      threads.map((t) => [lineKey(t), { ...t, waiting: 0 }]),
+    );
+    for (const { thread: at } of pending) {
+      if (at.path !== params.path) continue;
+      const here = byLine.get(lineKey(at)) ?? { ...at, waiting: 0 };
+      byLine.set(lineKey(at), { ...here, waiting: here.waiting + 1 });
+    }
+    return byLine;
+  }, [threads, pending, params.path]);
 
   const shortName = file?.name ?? params.path.split("/").pop() ?? params.path;
   useTitle(shortName, { short: shortName });
@@ -206,7 +217,7 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
       id: "diff.next-unviewed",
       title: "Go to the next unviewed file",
       disabled:
-        nextUnviewed(workspaceStore.getSnapshot().viewedFiles, params.path) === undefined &&
+        nextUnviewed(workspaceStore.getSnapshot().work.viewedFiles, params.path) === undefined &&
         "Every other file is viewed",
       run: () => goToNextUnviewed(jali, params.path),
     },
@@ -377,7 +388,8 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
   );
 }
 
-type ThreadsByLine = Map<string, ReviewThread>;
+/** A line's thread, and how many of your comments on it wait for the review. */
+type ThreadsByLine = Map<string, ReviewThread & { waiting: number }>;
 
 const lineOf = (line: DiffLine) => {
   const position = linePosition(line);
@@ -417,8 +429,14 @@ function ThreadPill({
     <button type="button" className="diff-thread-pill" onClick={() => onOpen(line)}>
       <CommentIcon size={11} />
       <span>
-        {lineThread.replies.length} comment{lineThread.replies.length === 1 ? "" : "s"}
-        {lineThread.resolved ? " · resolved" : ""}
+        {[
+          lineThread.replies.length > 0 &&
+            `${lineThread.replies.length} comment${lineThread.replies.length === 1 ? "" : "s"}`,
+          lineThread.waiting > 0 && `${lineThread.waiting} pending`,
+          lineThread.resolved && "resolved",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </span>
     </button>
   );

@@ -3,6 +3,7 @@ import {
   PR_FIXTURE,
   type CheckRun,
   type ReviewThread,
+  type ThreadReply,
   type TimelineComment,
 } from "../data/prFixture";
 
@@ -48,11 +49,68 @@ function readInitialDiffMode(): DiffMode {
   }
 }
 
+export type Verdict = "comment" | "approve" | "request-changes";
+
+/** A comment of yours on a line: the thread it belongs to (as it was found, without your comments) and what you said. */
+export interface LineComment {
+  thread: ReviewThread;
+  reply: ThreadReply;
+}
+
+/** What you have done on this pull request. Kept on this device, apart from the pull request's own data. */
+export interface MyWork {
+  viewedFiles: Record<string, boolean>;
+  comments: TimelineComment[];
+  posted: LineComment[];
+  /** Comments waiting for the review to be submitted. Nobody else would see these yet. */
+  pending: LineComment[];
+  /** Threads you resolved (true) or opened again (false) */
+  resolved: Record<string, boolean>;
+  review: { verdict: Verdict; at: string } | null;
+}
+
+const NO_WORK: MyWork = {
+  viewedFiles: {},
+  comments: [],
+  posted: [],
+  pending: [],
+  resolved: {},
+  review: null,
+};
+
+const workKey = () => `gh-pr:work:${PR_FIXTURE.fullRepo}#${PR_FIXTURE.number}`;
+
+function readWork(): MyWork {
+  try {
+    return { ...NO_WORK, ...JSON.parse(localStorage.getItem(workKey()) ?? "{}") };
+  } catch {
+    return NO_WORK;
+  }
+}
+
+/** The pull request's threads and comments with your work added. */
+function withWork(work: MyWork) {
+  const threads = PR_FIXTURE.threads.map((t) => ({ ...t, replies: [...t.replies] }));
+  for (const { thread, reply } of work.posted) {
+    const found = threads.find((t) => t.id === thread.id);
+    if (found) found.replies.push(reply);
+    else threads.push({ ...thread, replies: [reply] });
+  }
+  for (const t of threads) t.resolved = work.resolved[t.id] ?? t.resolved;
+  return {
+    work,
+    threads,
+    comments: [...work.comments, ...PR_FIXTURE.comments].map((c) => ({
+      ...c,
+      resolved: (c.threadId ? work.resolved[c.threadId] : undefined) ?? c.resolved,
+    })),
+  };
+}
+
 export interface WorkspaceSnapshot {
   /** Virtualized diff scrollTop offsets keyed by `${repo}#${number}:${path}` */
   diffScrollTop: Record<string, number>;
-  /** Reviewed/viewed file paths */
-  viewedFiles: Record<string, boolean>;
+  work: MyWork;
   /** The thread last open in each file, so coming back to a file brings it back */
   lastThread: Record<string, string>;
   /** A line the diff of `path` should scroll to and point out, once */
@@ -65,8 +123,6 @@ export interface WorkspaceSnapshot {
   checks: CheckRun[];
   /** PR sidebar metadata */
   meta: PrMetaState;
-  /** Pending review status */
-  reviewSubmitted: null | { verdict: "comment" | "approve" | "request-changes"; summary: string; at: string };
   /** Customizable centered workspace container width (px or "full") */
   workspaceWidth: WorkspaceWidth;
   /** How every diff is shown, remembered on this device */
@@ -80,14 +136,9 @@ export function diffScrollKey(repo: string, number: number, path: string): strin
 function createInitialState(): WorkspaceSnapshot {
   return {
     diffScrollTop: {},
-    viewedFiles: {},
     lastThread: {},
     reveal: null,
-    comments: PR_FIXTURE.comments.map((c) => ({ ...c })),
-    threads: PR_FIXTURE.threads.map((t) => ({
-      ...t,
-      replies: t.replies.map((r) => ({ ...r })),
-    })),
+    ...withWork(readWork()),
     checks: PR_FIXTURE.checks.map((c) => ({
       ...c,
       logs: [...c.logs],
@@ -104,7 +155,6 @@ function createInitialState(): WorkspaceSnapshot {
       locked: false,
       archived: false,
     },
-    reviewSubmitted: null,
     workspaceWidth: readInitialWorkspaceWidth(),
     diffMode: readInitialDiffMode(),
   };
@@ -112,6 +162,31 @@ function createInitialState(): WorkspaceSnapshot {
 
 let state: WorkspaceSnapshot = createInitialState();
 const listeners = new Set<() => void>();
+
+/** Every change to your work goes through here, so it is always saved. */
+function setWork(patch: Partial<MyWork>) {
+  const work = { ...state.work, ...patch };
+  state = { ...state, ...withWork(work) };
+  try {
+    localStorage.setItem(workKey(), JSON.stringify(work));
+  } catch {
+    // ignore storage errors
+  }
+  emit();
+}
+
+const newId = (kind: string) => `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+const lineComment = (thread: ReviewThread, body: string): LineComment => ({
+  thread: { ...thread, replies: [] },
+  reply: {
+    id: newId("tr"),
+    author: PR_FIXTURE.author,
+    role: "Author",
+    createdAt: new Date().toISOString(),
+    body,
+  },
+});
 
 function emit() {
   for (const fn of listeners) fn();
@@ -129,7 +204,13 @@ export const workspaceStore = {
     };
   },
 
+  /** Forget everything, saved work included. */
   reset() {
+    try {
+      localStorage.removeItem(workKey());
+    } catch {
+      // ignore storage errors
+    }
     state = createInitialState();
     emit();
   },
@@ -170,68 +251,49 @@ export const workspaceStore = {
   },
 
   toggleFileViewed(path: string) {
-    const next = !state.viewedFiles[path];
-    state = {
-      ...state,
-      viewedFiles: { ...state.viewedFiles, [path]: next },
-    };
-    emit();
+    const { viewedFiles } = state.work;
+    setWork({ viewedFiles: { ...viewedFiles, [path]: !viewedFiles[path] } });
   },
 
-  addComment(body: string) {
+  addComment(body: string, kind: TimelineComment["kind"] = "comment") {
     const trimmed = body.trim();
     if (!trimmed) return;
-    const nextComment: TimelineComment = {
-      id: `c-${Date.now()}`,
+    const comment: TimelineComment = {
+      id: newId("c"),
       author: PR_FIXTURE.author,
       role: "Author",
-      createdAt: "just now",
+      createdAt: new Date().toISOString(),
       body: trimmed,
       mine: true,
       resolved: false,
-      kind: "comment",
+      kind,
     };
-    state = {
-      ...state,
-      comments: [nextComment, ...state.comments],
-    };
-    emit();
+    setWork({ comments: [comment, ...state.work.comments] });
   },
 
   /** Posts a comment to a thread. A thread started on a diff line is stored with its first comment. */
   addThreadReply(thread: ReviewThread, body: string) {
     const trimmed = body.trim();
-    if (!trimmed) return;
-    const reply = {
-      id: `tr-${Date.now()}`,
-      author: PR_FIXTURE.author,
-      role: "Author" as const,
-      createdAt: "just now",
-      body: trimmed,
-    };
-    const stored = state.threads.some((t) => t.id === thread.id);
-    state = {
-      ...state,
-      threads: stored
-        ? state.threads.map((t) =>
-            t.id === thread.id ? { ...t, replies: [...t.replies, reply] } : t,
-          )
-        : [...state.threads, { ...thread, replies: [reply] }],
-    };
-    emit();
+    if (trimmed) setWork({ posted: [...state.work.posted, lineComment(thread, trimmed)] });
+  },
+
+  /** Adds a comment to the review, to be posted with the rest when it is submitted. */
+  addToReview(thread: ReviewThread, body: string) {
+    const trimmed = body.trim();
+    if (trimmed) setWork({ pending: [...state.work.pending, lineComment(thread, trimmed)] });
+  },
+
+  removeFromReview(replyId: string) {
+    setWork({ pending: state.work.pending.filter((p) => p.reply.id !== replyId) });
+  },
+
+  discardReview() {
+    setWork({ pending: [] });
   },
 
   toggleThreadResolved(threadId: string) {
-    state = {
-      ...state,
-      threads: state.threads.map((t) =>
-        t.id === threadId ? { ...t, resolved: !t.resolved } : t,
-      ),
-      comments: state.comments.map((c) =>
-        c.threadId === threadId ? { ...c, resolved: !c.resolved } : c,
-      ),
-    };
-    emit();
+    const now = state.threads.find((t) => t.id === threadId);
+    if (now) setWork({ resolved: { ...state.work.resolved, [threadId]: !now.resolved } });
   },
 
   rerunCheck(runId: string) {
@@ -361,27 +423,22 @@ export const workspaceStore = {
     this.setWorkspaceWidth(DEFAULT_WORKSPACE_WIDTH);
   },
 
-  submitReview(verdict: "comment" | "approve" | "request-changes", summary: string) {
-    state = {
-      ...state,
-      reviewSubmitted: { verdict, summary, at: "just now" },
-      comments: summary.trim()
-        ? [
-            {
-              id: `c-rev-${Date.now()}`,
-              author: PR_FIXTURE.author,
-              role: "Author",
-              createdAt: "just now",
-              body: `**Review (${verdict}):** ${summary.trim()}`,
-              mine: true,
-              resolved: false,
-              kind: "review",
-            },
-            ...state.comments,
-          ]
-        : state.comments,
-    };
-    emit();
+  /** Posts every waiting comment at once, with the verdict and summary. */
+  submitReview(verdict: Verdict, summary: string) {
+    const { posted, pending } = state.work;
+    const count = pending.length;
+    const at = new Date().toISOString();
+    setWork({
+      posted: [...posted, ...pending.map((p) => ({ ...p, reply: { ...p.reply, createdAt: at } }))],
+      pending: [],
+      review: { verdict, at },
+    });
+    const said = { comment: "Reviewed", approve: "Approved", "request-changes": "Requested changes" };
+    const left = count ? ` with ${count} comment${count === 1 ? "" : "s"}` : "";
+    workspaceStore.addComment(
+      [`**${said[verdict]}**${left}`, summary.trim()].filter(Boolean).join("\n\n"),
+      "review",
+    );
   },
 };
 
