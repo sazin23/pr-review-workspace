@@ -1,20 +1,16 @@
 import { useEffect } from "react";
 import type { Jali } from "jali-layout";
 
-/** How long the other panes take to slide out of the way. */
-const SLIDE_MS = 50;
-/** How long the blue tint takes to fade from the pane that was dropped. */
-const GLOW_MS = 80;
+/** Jali's own slide: its default --jali-duration and --jali-ease. */
+const SLIDE = { duration: 160, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
 /** Longer than Jali's own reshape (220ms), so its slide can't start again once ours has played. */
 const HOLD_MS = 300;
-/** Jali's default --jali-ease: quick to start, soft to stop. */
-const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-type Box = { left: string; top: string; width: string; height: string };
+type Look = { left: string; top: string; width: string; height: string; opacity: string };
 
-const boxOf = (el: HTMLElement): Box => {
-  const { left, top, width, height } = getComputedStyle(el);
-  return { left, top, width, height };
+const lookOf = (el: HTMLElement): Look => {
+  const { left, top, width, height, opacity } = getComputedStyle(el);
+  return { left, top, width, height, opacity };
 };
 
 /** Everything scrolled inside the panes, and a way to put it back. */
@@ -33,31 +29,27 @@ function keepScroll(layout: HTMLElement) {
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Makes a dragged pane land the moment it is let go. Jali slides every pane for 160ms after a drop; here the dropped
- * pane is in place in the next frame with a tint that fades, and only the others slide, quickly.
+ * Temporary, for a bug in jali-layout 0.4.0: https://github.com/ramiz-rahman/jali/issues/231. Delete this file, its
+ * call in App.tsx and "Drop patch" in app.css once a release has the fix (pull request 232).
  *
- * It also keeps every pane's scroll position. A drop changes the order of the panes, so React takes some out of the
- * page and puts them back, and the browser forgets how far they were scrolled.
- *
- * An experiment for Jali itself: it touches drops alone, so opening and closing panes keep Jali's animation. The
- * matching styles are under "Instant drop" in app.css.
+ * A drop changes the order of the panes, so React takes some out of the page and puts them back. The browser forgets
+ * how far they were scrolled, and takes them for new ones, which fade in. This puts the scroll back before the next
+ * paint, and plays Jali's slide itself, so every pane slides from where it was and none fades. Only for a drop:
+ * keyboard moves and layout switches still have the bug.
  */
-export function useInstantDrop(jali: Jali<any, any>) {
+export function useDropPatch(jali: Jali<any, any>) {
   useEffect(() => {
     let isDrop = false;
     let frame = 0;
     let hold: ReturnType<typeof setTimeout> | undefined;
     let layout: HTMLElement | null = null;
-    let dropped: HTMLElement | null = null;
 
     const release = () => {
       clearTimeout(hold);
-      layout?.removeAttribute("data-instant-drop");
-      dropped?.removeAttribute("data-just-dropped");
-      dropped = null;
+      layout?.removeAttribute("data-drop-patch");
     };
 
-    // In the capture phase, so the boxes are read before Jali's own listener makes the drop
+    // In the capture phase, so the panes are read before Jali's own listener makes the drop
     const onPointerUp = () => {
       const dragged = document.querySelector<HTMLElement>(".jali-pane[data-dragged]");
       if (!dragged) return;
@@ -68,31 +60,23 @@ export function useInstantDrop(jali: Jali<any, any>) {
 
       isDrop = false;
       const restoreScroll = keepScroll(layout);
-      const animate = !reducedMotion();
-      const before = new Map<HTMLElement, Box>();
+      const before = new Map<HTMLElement, Look>();
       for (const pane of layout.querySelectorAll<HTMLElement>(".jali-pane")) {
-        if (pane.offsetWidth > 0) before.set(pane, boxOf(pane));
+        if (pane.offsetWidth > 0) before.set(pane, lookOf(pane));
       }
-      layout.setAttribute("data-instant-drop", "");
+      layout.setAttribute("data-drop-patch", "");
 
       // Runs after React has placed the panes and before the browser paints them
       frame = requestAnimationFrame(() => {
         if (!isDrop) return release();
         restoreScroll();
-        if (!animate) return release();
+        if (reducedMotion()) return release();
         for (const [pane, from] of before) {
-          if (pane === dragged || !pane.isConnected || pane.offsetWidth === 0) continue;
-          const to = boxOf(pane);
-          const moved = (Object.keys(to) as (keyof Box)[]).some((k) => to[k] !== from[k]);
-          if (moved) pane.animate([from, to], { duration: SLIDE_MS, easing: EASE });
+          if (!pane.isConnected || pane.offsetWidth === 0) continue;
+          const to = lookOf(pane);
+          const changed = (Object.keys(to) as (keyof Look)[]).some((k) => to[k] !== from[k]);
+          if (changed) pane.animate([from, to], SLIDE);
         }
-        dropped = dragged;
-        dragged.setAttribute("data-just-dropped", "");
-        dragged.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: GLOW_MS,
-          easing: "ease-out",
-          pseudoElement: "::after",
-        });
         hold = setTimeout(release, HOLD_MS);
       });
     };

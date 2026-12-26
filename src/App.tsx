@@ -12,7 +12,7 @@ import {
 import { GitHubOuterShell } from "./components/GitHubOuterShell";
 import { githubJaliIcons } from "./icons/githubIcons";
 import { createPrJali } from "./layout/createPrJali";
-import { useInstantDrop } from "./layout/useInstantDrop";
+import { useDropPatch } from "./layout/useDropPatch";
 import {
   DEFAULT_WORKSPACE_WIDTH,
   MIN_WORKSPACE_WIDTH,
@@ -71,7 +71,7 @@ function ToastOverlay() {
 
 export function App() {
   const jali = useCreateJali(() => createPrJali());
-  useInstantDrop(jali);
+  useDropPatch(jali);
   const workspaceWidth = useWorkspaceStore((s) => s.workspaceWidth);
   const frameRef = useRef<HTMLDivElement>(null);
   const [draggingSide, setDraggingSide] = useState<"left" | "right" | null>(null);
