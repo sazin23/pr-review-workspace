@@ -49,7 +49,7 @@ function CommitListPane({ params, openHere, openBeside }: PaneProps<typeof commi
   }, [visibleCommits]);
 
   const openCommitFile = (path: string) => {
-    const ref = fileDiff({ repo: params.repo, number: params.number, path, mode: "unified" });
+    const ref = fileDiff({ repo: params.repo, number: params.number, path });
     const existing = jali.model().paneOf(ref);
     if (existing) {
       if (existing.where === "tucked") jali.actions.putBack(existing.id);
@@ -166,7 +166,7 @@ function CommitListPane({ params, openHere, openBeside }: PaneProps<typeof commi
                       </div>
                       {isExpanded && (
                         <div className="commit-expanded-body">
-                          <p style={{ margin: 0, fontSize: 12.5, color: "#59636e" }}>{c.body}</p>
+                          <p style={{ margin: 0, fontSize: 12.5, color: "var(--gh-fg-muted)" }}>{c.body}</p>
                           <div className="meta-chips">
                             {c.files.map((filePath) => (
                               <button

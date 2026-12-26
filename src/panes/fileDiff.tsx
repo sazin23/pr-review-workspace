@@ -1,29 +1,27 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CheckIcon,
-  ChevronDownIcon,
   CommentIcon,
   CopyIcon,
   KebabHorizontalIcon,
   PinIcon,
   PlusIcon,
 } from "@primer/octicons-react";
-import { oneOf, optional } from "jali-layout";
 import {
-  PaneHeaderActions,
   definePane,
   useCommands,
   useJali,
   useTitle,
   type PaneProps,
 } from "jali-layout/react";
-import { PR_FIXTURE, findFileByPath, type DiffLine } from "../data/prFixture";
+import { PR_FIXTURE, findFileByPath, type DiffLine, type ReviewThread } from "../data/prFixture";
 import { paneIcons } from "../icons/githubIcons";
 import {
   diffScrollKey,
   useWorkspaceStore,
   workspaceStore,
 } from "../store/workspaceStore";
+import { lineKey, linePosition, lineThreadId } from "../utils/lineThread";
 import { highlightGitHubLine } from "../utils/syntaxHighlight";
 import { thread } from "./thread";
 
@@ -31,7 +29,6 @@ export const fileDiffParams = {
   repo: String,
   number: Number,
   path: String,
-  mode: optional(oneOf("unified", "split")),
 };
 
 interface SplitPair {
@@ -79,10 +76,10 @@ function diffstatBlocks(additions: number, deletions: number): ("add" | "del" | 
   return out;
 }
 
-function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<typeof fileDiffParams>) {
+function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fileDiffParams>) {
   const jali = useJali();
   const file = findFileByPath(params.path);
-  const mode = params.mode ?? "unified";
+  const mode = useWorkspaceStore((s) => s.diffMode);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -93,6 +90,7 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
     () => allThreads.filter((t) => t.path === params.path),
     [allThreads, params.path],
   );
+  const threadsByLine = useMemo(() => new Map(threads.map((t) => [lineKey(t), t])), [threads]);
 
   const shortName = file?.name ?? params.path.split("/").pop() ?? params.path;
   useTitle(shortName, { short: shortName });
@@ -111,11 +109,6 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
     const t = setTimeout(() => setCopied(false), 1400);
     return () => clearTimeout(t);
   }, [copied]);
-
-  const switchMode = (nextMode: "unified" | "split") => {
-    if (nextMode === mode) return;
-    openHere(fileDiff({ ...params, mode: nextMode }));
-  };
 
   const pinToCompare = () => {
     jali.actions.setKept(node.id, true);
@@ -139,7 +132,7 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
           if (existing) {
             jali.actions.focus(existing.id);
           } else {
-            jali.actions.openHere("diff-primary", fileDiff({ ...params, mode }));
+            jali.actions.openHere("diff-primary", fileDiff(params));
           }
         }
       }
@@ -152,17 +145,16 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
           repo: params.repo,
           number: params.number,
           path: otherFile.path,
-          mode,
         }),
       );
     }
   };
 
-  const openThreadForLine = (lineNumber: number, content: string) => {
-    const existingThread = threads.find((t) => t.line === lineNumber);
-    const threadId = existingThread
-      ? existingThread.id
-      : workspaceStore.createThreadOnLine(params.path, lineNumber, content);
+  const openThreadForLine = (line: DiffLine) => {
+    const position = linePosition(line);
+    if (!position) return;
+    const threadId =
+      threadsByLine.get(lineKey(position))?.id ?? lineThreadId(params.path, position);
     const ref = thread({ repo: params.repo, number: params.number, threadId });
     const existingPane = jali.model().pane("thread-active");
     if (existingPane) {
@@ -177,7 +169,7 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
     {
       id: "diff.toggle-mode",
       title: mode === "unified" ? "Switch diff to Split view" : "Switch diff to Unified view",
-      run: () => switchMode(mode === "unified" ? "split" : "unified"),
+      run: () => workspaceStore.setDiffMode(mode === "unified" ? "split" : "unified"),
     },
     {
       id: "diff.pin-compare",
@@ -203,41 +195,13 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
 
   return (
     <div className="pane-body-flush">
-      <PaneHeaderActions>
-        <div className="gh-segmented" role="group" aria-label="Diff layout">
-          <button
-            type="button"
-            className="gh-segmented-btn"
-            aria-pressed={mode === "unified"}
-            onClick={() => switchMode("unified")}
-          >
-            Unified
-          </button>
-          <button
-            type="button"
-            className="gh-segmented-btn"
-            aria-pressed={mode === "split"}
-            onClick={() => switchMode("split")}
-          >
-            Split
-          </button>
-        </div>
-        <button
-          type="button"
-          className="gh-btn gh-btn-sm"
-          onClick={pinToCompare}
-          title="Compare this file side by side with another file"
-        >
-          <PinIcon size={12} />
-          <span>Pin to Compare</span>
-        </button>
-      </PaneHeaderActions>
-
-      {/* GitHub Diff File Subheader (exact Screenshot 5 header bar) */}
+      {/* File bar: these controls stay visible here; in the pane header Jali hides them when narrow */}
       <div className="diff-subheader">
         <div className="diff-subheader-left">
-          <ChevronDownIcon size={14} className="gh-icon-muted" />
-          <span className="diff-filepath mono">{file.path}</span>
+          <span className="diff-filepath mono" title={file.path}>
+            {file.dir && <span className="diff-filepath-dir">{file.dir}/</span>}
+            <span className="diff-filepath-name">{file.name}</span>
+          </span>
           <button
             type="button"
             className="gh-inline-icon-btn"
@@ -287,12 +251,40 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
             className="gh-inline-icon-btn"
             aria-label="File comments"
             title="Add file comment"
-            onClick={() => openThreadForLine(1, file.hunks[0]?.lines[0]?.content ?? "")}
+            onClick={() => {
+              const firstLine = file.hunks[0]?.lines[0];
+              if (firstLine) openThreadForLine(firstLine);
+            }}
           >
             <CommentIcon size={14} />
           </button>
-          <button type="button" className="gh-inline-icon-btn" aria-label="More file options">
-            <KebabHorizontalIcon size={14} />
+          <div className="gh-segmented" role="group" aria-label="Diff layout">
+            <button
+              type="button"
+              className="gh-segmented-btn"
+              aria-pressed={mode === "unified"}
+              onClick={() => workspaceStore.setDiffMode("unified")}
+            >
+              Unified
+            </button>
+            <button
+              type="button"
+              className="gh-segmented-btn"
+              aria-pressed={mode === "split"}
+              onClick={() => workspaceStore.setDiffMode("split")}
+            >
+              Split
+            </button>
+          </div>
+          <button
+            type="button"
+            className="gh-btn gh-btn-sm diff-pin-btn"
+            aria-label="Pin to Compare"
+            title="Compare this file side by side with another file"
+            onClick={pinToCompare}
+          >
+            <PinIcon size={12} />
+            <span className="diff-pin-label">Pin to Compare</span>
           </button>
         </div>
       </div>
@@ -307,6 +299,13 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
       >
         {mode === "unified" ? (
           <table className="diff-table mono" aria-label={`Unified diff of ${file.name}`}>
+            {/* Fixed-layout tables size columns from the first row, and hunk rows merge cells */}
+            <colgroup>
+              <col className="diff-col-num" />
+              <col className="diff-col-num" />
+              <col className="diff-col-sign" />
+              <col />
+            </colgroup>
             <tbody>
               {file.hunks.map((hunk) => (
                 <FragmentHunkUnified
@@ -314,7 +313,7 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
                   hunkHeader={hunk.header}
                   lines={hunk.lines}
                   language={file.language}
-                  threadsByLine={new Map(threads.map((t) => [t.line, t]))}
+                  threadsByLine={threadsByLine}
                   onOpenThread={openThreadForLine}
                 />
               ))}
@@ -322,6 +321,14 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
           </table>
         ) : (
           <table className="diff-split-table mono" aria-label={`Split diff of ${file.name}`}>
+            <colgroup>
+              <col className="diff-col-num" />
+              <col className="diff-col-sign" />
+              <col />
+              <col className="diff-col-num" />
+              <col className="diff-col-sign" />
+              <col />
+            </colgroup>
             <tbody>
               {file.hunks.map((hunk) => (
                 <FragmentHunkSplit
@@ -329,7 +336,7 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
                   hunkHeader={hunk.header}
                   lines={hunk.lines}
                   language={file.language}
-                  threadsByLine={new Map(threads.map((t) => [t.line, t]))}
+                  threadsByLine={threadsByLine}
                   onOpenThread={openThreadForLine}
                 />
               ))}
@@ -338,6 +345,48 @@ function FileDiffPane({ params, node, openHere, openBeside, paused }: PaneProps<
         )}
       </div>
     </div>
+  );
+}
+
+type ThreadsByLine = Map<string, ReviewThread>;
+
+function AddThreadButton({ line, onOpen }: { line: DiffLine; onOpen: (line: DiffLine) => void }) {
+  const position = linePosition(line);
+  if (!position) return null;
+  const label = `Comment on ${position.side === "del" ? "deleted line" : "line"} ${position.line}`;
+  return (
+    <button
+      type="button"
+      className="diff-add-thread-btn"
+      title={label}
+      aria-label={label}
+      onClick={() => onOpen(line)}
+    >
+      <PlusIcon size={12} />
+    </button>
+  );
+}
+
+function ThreadPill({
+  line,
+  threadsByLine,
+  onOpen,
+}: {
+  line: DiffLine;
+  threadsByLine: ThreadsByLine;
+  onOpen: (line: DiffLine) => void;
+}) {
+  const position = linePosition(line);
+  const lineThread = position && threadsByLine.get(lineKey(position));
+  if (!lineThread) return null;
+  return (
+    <button type="button" className="diff-thread-pill" onClick={() => onOpen(line)}>
+      <CommentIcon size={11} />
+      <span>
+        {lineThread.replies.length} comment{lineThread.replies.length === 1 ? "" : "s"}
+        {lineThread.resolved ? " · resolved" : ""}
+      </span>
+    </button>
   );
 }
 
@@ -351,8 +400,8 @@ function FragmentHunkUnified({
   hunkHeader: string;
   lines: DiffLine[];
   language: string;
-  threadsByLine: Map<number, { id: string; resolved: boolean; replies: { id: string }[] }>;
-  onOpenThread: (line: number, content: string) => void;
+  threadsByLine: ThreadsByLine;
+  onOpenThread: (line: DiffLine) => void;
 }) {
   return (
     <>
@@ -365,8 +414,6 @@ function FragmentHunkUnified({
         </td>
       </tr>
       {lines.map((line, idx) => {
-        const lineNum = line.newLine ?? line.oldLine ?? idx + 1;
-        const lineThread = line.newLine ? threadsByLine.get(line.newLine) : undefined;
         const rowClass =
           line.type === "add"
             ? "diff-row-add"
@@ -378,34 +425,14 @@ function FragmentHunkUnified({
             <td className="diff-line-num">{line.oldLine ?? ""}</td>
             <td className="diff-line-num">{line.newLine ?? ""}</td>
             <td className="diff-line-sign">
-              <button
-                type="button"
-                className="diff-add-thread-btn"
-                title={`Comment on line ${lineNum}`}
-                aria-label={`Comment on line ${lineNum}`}
-                onClick={() => onOpenThread(lineNum, line.content)}
-              >
-                <PlusIcon size={12} />
-              </button>
+              <AddThreadButton line={line} onOpen={onOpenThread} />
               <span aria-hidden="true">
                 {line.type === "add" ? "+" : line.type === "del" ? "-" : " "}
               </span>
             </td>
             <td className="diff-line-code">
               {highlightGitHubLine(line.content, language)}
-              {lineThread && (
-                <button
-                  type="button"
-                  className="diff-thread-pill"
-                  onClick={() => onOpenThread(lineNum, line.content)}
-                >
-                  <CommentIcon size={11} />
-                  <span>
-                    {lineThread.replies.length} comment{lineThread.replies.length === 1 ? "" : "s"}
-                    {lineThread.resolved ? " · resolved" : ""}
-                  </span>
-                </button>
-              )}
+              <ThreadPill line={line} threadsByLine={threadsByLine} onOpen={onOpenThread} />
             </td>
           </tr>
         );
@@ -424,8 +451,8 @@ function FragmentHunkSplit({
   hunkHeader: string;
   lines: DiffLine[];
   language: string;
-  threadsByLine: Map<number, { id: string; resolved: boolean; replies: { id: string }[] }>;
-  onOpenThread: (line: number, content: string) => void;
+  threadsByLine: ThreadsByLine;
+  onOpenThread: (line: DiffLine) => void;
 }) {
   const pairs = pairLinesForSplit(lines);
   return (
@@ -441,8 +468,8 @@ function FragmentHunkSplit({
       {pairs.map((pair, idx) => {
         const left = pair.left;
         const right = pair.right;
-        const rightLineNum = right?.newLine;
-        const lineThread = rightLineNum ? threadsByLine.get(rightLineNum) : undefined;
+        // A context line shows on both sides; comments on it go on the right
+        const deleted = left?.type === "del" ? left : undefined;
         return (
           <tr key={`${hunkHeader}-split-${idx}`}>
             <td
@@ -453,7 +480,8 @@ function FragmentHunkSplit({
             <td
               className={`diff-line-sign ${left?.type === "del" ? "diff-row-del" : !left ? "diff-empty-cell" : ""}`}
             >
-              {left?.type === "del" ? "-" : " "}
+              {deleted && <AddThreadButton line={deleted} onOpen={onOpenThread} />}
+              <span aria-hidden="true">{deleted ? "-" : " "}</span>
             </td>
             <td
               className={`diff-line-code diff-split-divider ${
@@ -461,6 +489,9 @@ function FragmentHunkSplit({
               }`}
             >
               {left ? highlightGitHubLine(left.content, language) : ""}
+              {deleted && (
+                <ThreadPill line={deleted} threadsByLine={threadsByLine} onOpen={onOpenThread} />
+              )}
             </td>
             <td
               className={`diff-line-num ${right?.type === "add" ? "diff-row-add" : !right ? "diff-empty-cell" : ""}`}
@@ -470,7 +501,8 @@ function FragmentHunkSplit({
             <td
               className={`diff-line-sign ${right?.type === "add" ? "diff-row-add" : !right ? "diff-empty-cell" : ""}`}
             >
-              {right?.type === "add" ? "+" : " "}
+              {right && <AddThreadButton line={right} onOpen={onOpenThread} />}
+              <span aria-hidden="true">{right?.type === "add" ? "+" : " "}</span>
             </td>
             <td
               className={`diff-line-code ${
@@ -478,17 +510,8 @@ function FragmentHunkSplit({
               }`}
             >
               {right ? highlightGitHubLine(right.content, language) : ""}
-              {lineThread && rightLineNum && (
-                <button
-                  type="button"
-                  className="diff-thread-pill"
-                  onClick={() => onOpenThread(rightLineNum, right.content)}
-                >
-                  <CommentIcon size={11} />
-                  <span>
-                    {lineThread.replies.length} comment{lineThread.replies.length === 1 ? "" : "s"}
-                  </span>
-                </button>
+              {right && (
+                <ThreadPill line={right} threadsByLine={threadsByLine} onOpen={onOpenThread} />
               )}
             </td>
           </tr>

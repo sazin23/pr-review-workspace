@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { memoryLocation, memoryStorage } from "jali-layout";
 import { JaliRoot } from "jali-layout/react";
 import {
   answerDiscard,
   createTestJali,
   discardQuestion,
+  paneStateOf,
   reportUnsaved,
 } from "jali-layout/testing";
 import {
@@ -25,8 +26,10 @@ import {
   prPanes,
 } from "./layout/presets";
 import { fileDiff } from "./panes/fileDiff";
+import { thread } from "./panes/thread";
 import { PR_FIXTURE } from "./data/prFixture";
 import { diffScrollKey, workspaceStore } from "./store/workspaceStore";
+import { lineThreadId } from "./utils/lineThread";
 
 function makeTestWorkspace(size = { width: 1440, height: 900 }, search?: string) {
   return createTestJali({
@@ -42,6 +45,7 @@ function makeTestWorkspace(size = { width: 1440, height: 900 }, search?: string)
 
 afterEach(() => {
   cleanup();
+  workspaceStore.setDiffMode("unified");
   workspaceStore.reset();
   vi.useRealTimers();
 });
@@ -55,13 +59,12 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     expect(diffPanesBefore).toHaveLength(2);
     expect(diffPanesBefore.map((p) => p.id)).toEqual(["diff-primary", "diff-secondary"]);
 
-    // Opening an already-open path—even with a different diff mode ("split" vs "unified")—focuses it instead of duplicating
+    // Opening an already-open path focuses it instead of duplicating
     const focusRes = openCanonicalFileDiff(
       jali,
       "diff-primary",
       SECOND_FILE_PATH,
       DEFAULT_PR,
-      "split",
     );
     expect(focusRes).toMatchObject({ ok: true, pane: "diff-secondary" });
     expect(jali.get().view.focused).toBe("diff-secondary");
@@ -82,10 +85,10 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
 
     const primaryBefore = jali.model().pane("diff-primary");
     expect(primaryBefore?.ref).toEqual(
-      fileDiff({ ...DEFAULT_PR, path: FIRST_FILE_PATH, mode: "unified" }),
+      fileDiff({ ...DEFAULT_PR, path: FIRST_FILE_PATH }),
     );
 
-    const nextRef = fileDiff({ ...DEFAULT_PR, path: SECOND_FILE_PATH, mode: "unified" });
+    const nextRef = fileDiff({ ...DEFAULT_PR, path: SECOND_FILE_PATH });
     expect(jali.actions.select("files", nextRef)).toMatchObject({ ok: true });
     vi.advanceTimersByTime(200);
 
@@ -284,14 +287,103 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     expect(restoredEl).not.toBeNull();
     expect(restoredEl!.scrollTop).toBe(240);
 
-    // Also verify draft composer text survives in external store
-    const textarea = screen.getByLabelText("Leave a comment");
-    fireEvent.change(textarea, { target: { value: "Looks great overall!" } });
-    expect(workspaceStore.getDraft(`comments:${DEFAULT_PR.repo}#${DEFAULT_PR.number}`)).toBe(
-      "Looks great overall!",
-    );
-
     jali.destroy();
     jali2.destroy();
+  });
+
+  it("keeps a comment draft and sort order when the filter changes, and drops the draft on discard", () => {
+    const { jali } = makeTestWorkspace();
+    render(<JaliRoot jali={jali} />);
+    const composer = () => screen.getByLabelText<HTMLTextAreaElement>("Leave a comment");
+
+    fireEvent.click(screen.getByLabelText("Sort comments (newest)"));
+    fireEvent.change(composer(), { target: { value: "Looks great overall!" } });
+    expect(paneStateOf(jali, "comments")?.draft).toBe("Looks great overall!");
+
+    fireEvent.click(screen.getByText("Mine", { selector: "button" }));
+    expect(discardQuestion(jali)).toBeNull();
+    expect(paneStateOf(jali, "comments")?.filter).toBe("mine");
+    expect(composer().value).toBe("Looks great overall!");
+    expect(screen.getByLabelText("Sort comments (oldest)")).toBeDefined();
+
+    act(() => {
+      jali.actions.preset("deep-audit");
+    });
+    act(() => {
+      answerDiscard(jali, "discard");
+    });
+    act(() => {
+      jali.actions.preset("triage");
+    });
+    expect(composer().value).toBe("");
+    jali.destroy();
+  });
+
+  it("stores a thread started on a diff line only once its first comment is posted", () => {
+    const threadId = lineThreadId(FIRST_FILE_PATH, { side: "add", line: 5 });
+    const { jali } = createTestJali({
+      panes: [...prPanes],
+      layout: thread({ ...DEFAULT_PR, threadId }),
+    });
+    const before = workspaceStore.getSnapshot().threads.length;
+    render(<JaliRoot jali={jali} />);
+    expect(screen.getByText("EChart.tsx:5")).toBeDefined();
+    expect(workspaceStore.getSnapshot().threads).toHaveLength(before);
+
+    fireEvent.change(screen.getByLabelText("Reply to review thread"), {
+      target: { value: "Why this name?" },
+    });
+    fireEvent.click(screen.getByText("Reply", { selector: "button" }));
+    const threads = workspaceStore.getSnapshot().threads;
+    expect(threads).toHaveLength(before + 1);
+    expect(threads.at(-1)).toMatchObject({ id: threadId, line: 5, replies: [{ body: "Why this name?" }] });
+    jali.destroy();
+  });
+
+  it("keeps split view, with comment buttons, when another file is selected", () => {
+    vi.useFakeTimers();
+    workspaceStore.setDiffMode("split");
+    const { jali } = createTestJali({
+      panes: [...prPanes],
+      presets: buildPrPresets(DEFAULT_PR),
+      preset: "deep-audit",
+    });
+    render(<JaliRoot jali={jali} />);
+    act(() => {
+      jali.actions.select("files", fileDiff({ ...DEFAULT_PR, path: SECOND_FILE_PATH }));
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.getByLabelText("Split diff of AppointmentAnalyticsPage.tsx")).toBeDefined();
+    expect(screen.getAllByLabelText(/^Comment on line/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/^Comment on deleted line/).length).toBeGreaterThan(0);
+    jali.destroy();
+  });
+
+  it("tells screen readers which file is selected, and marks it viewed with V", () => {
+    const { jali } = createTestJali({
+      panes: [...prPanes],
+      presets: buildPrPresets(DEFAULT_PR),
+      preset: "deep-audit",
+    });
+    render(<JaliRoot jali={jali} />);
+    const list = screen.getByLabelText("Changed files");
+    const active = () => document.getElementById(list.getAttribute("aria-activedescendant")!);
+    expect(active()?.getAttribute("aria-label")).toBe("EChart.tsx, added, not viewed");
+
+    fireEvent.keyDown(list, { key: "v" });
+    expect(active()?.getAttribute("aria-label")).toBe("EChart.tsx, added, viewed");
+    fireEvent.keyDown(list, { key: "j" });
+    expect(active()?.getAttribute("aria-label")).toBe("useResolvedCssColors.ts, added, not viewed");
+    jali.destroy();
+  });
+
+  it("says a thread was not found instead of showing another one", () => {
+    const { jali } = createTestJali({
+      panes: [...prPanes],
+      layout: thread({ ...DEFAULT_PR, threadId: "thread-gone" }),
+    });
+    render(<JaliRoot jali={jali} />);
+    expect(screen.getByText("This review thread was not found.")).toBeDefined();
+    jali.destroy();
   });
 });

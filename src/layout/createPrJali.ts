@@ -17,7 +17,6 @@ import { checksKind } from '../panes/checks'
 import { commitList } from '../panes/commitList'
 import { fileDiff } from '../panes/fileDiff'
 import {
-  DEFAULT_FAILING_RUN_ID,
   DEFAULT_PR,
   buildPrPresets,
   prPanes,
@@ -66,10 +65,9 @@ export function openCanonicalFileDiff(
   jali: Jali<any, any>,
   sourcePaneId: string,
   path: string,
-  pr: PrContext = DEFAULT_PR,
-  mode: 'unified' | 'split' = 'unified'
+  pr: PrContext = DEFAULT_PR
 ): ActionResult {
-  const ref = fileDiff({ repo: pr.repo, number: pr.number, path, mode })
+  const ref = fileDiff({ repo: pr.repo, number: pr.number, path })
   const existing = jali.model().paneOf(ref)
   if (existing) {
     if (existing.where === 'tucked') {
@@ -106,11 +104,7 @@ export function activateChecksTab(
   return revealOrOpenPane(
     jali,
     'checks',
-    checksKind({
-      repo: pr.repo,
-      number: pr.number,
-      runId: DEFAULT_FAILING_RUN_ID,
-    })
+    checksKind({ repo: pr.repo, number: pr.number })
   )
 }
 
@@ -157,7 +151,6 @@ export function createPrJali(options: CreatePrJaliOptions = {}) {
     preset: 'triage',
     gap: 6,
     inset: 6,
-    pageTheme: false,
     phone: { below: 600 },
     onPaneError:
       options.onPaneError ??

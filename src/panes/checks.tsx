@@ -1,13 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertIcon,
+  ArrowLeftIcon,
   CheckCircleFillIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CommentIcon,
   SkipIcon,
   SyncIcon,
-  TriangleDownIcon,
   XCircleFillIcon,
 } from "@primer/octicons-react";
 import { optional } from "jali-layout";
@@ -37,14 +37,14 @@ function ChecksDonut({ passing, failing, total }: { passing: number; failing: nu
   const failLen = total > 0 ? (failing / total) * c : 0;
   return (
     <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
-      <circle cx={12} cy={12} r={r} fill="none" stroke="#d1d9e0" strokeWidth={3.5} />
+      <circle cx={12} cy={12} r={r} fill="none" stroke="var(--gh-border)" strokeWidth={3.5} />
       {passLen > 0 && (
         <circle
           cx={12}
           cy={12}
           r={r}
           fill="none"
-          stroke="#1f883d"
+          stroke="var(--gh-success)"
           strokeWidth={3.5}
           strokeDasharray={`${passLen} ${c}`}
           transform="rotate(-90 12 12)"
@@ -56,7 +56,7 @@ function ChecksDonut({ passing, failing, total }: { passing: number; failing: nu
           cy={12}
           r={r}
           fill="none"
-          stroke="#cf222e"
+          stroke="var(--gh-danger)"
           strokeWidth={3.5}
           strokeDasharray={`${failLen} ${c}`}
           strokeDashoffset={-passLen}
@@ -71,6 +71,25 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
   const jali = useJali();
   const checks = useWorkspaceStore((s) => s.checks);
   const [collapsedSuites, setCollapsedSuites] = useState<Record<string, boolean>>({});
+
+  // In a narrow pane one half shows at a time: the list, or the run named in the params
+  const showsRun = checks.some((c) => c.id === params.runId);
+  const listRef = useRef<HTMLElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const moveFocus = useRef(false);
+
+  const showRun = (runId?: string) => {
+    moveFocus.current = true;
+    openHere(checksKind({ repo: params.repo, number: params.number, runId }));
+  };
+
+  // The control just pressed may now be hidden, so focus goes to the half that replaced it
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    if (backRef.current?.offsetParent) backRef.current.focus();
+    else if (!showsRun) listRef.current?.querySelector("button")?.focus();
+  }, [params.runId, showsRun]);
 
   const selectedRun =
     checks.find((c) => c.id === params.runId) ??
@@ -104,7 +123,7 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
   const headCommit = PR_FIXTURE.commits[PR_FIXTURE.commits.length - 1]!;
 
   const openAnnotatedFile = (path: string) => {
-    const ref = fileDiff({ repo: params.repo, number: params.number, path, mode: "unified" });
+    const ref = fileDiff({ repo: params.repo, number: params.number, path });
     const existing = jali.model().paneOf(ref);
     if (existing) {
       if (existing.where === "tucked") jali.actions.putBack(existing.id);
@@ -154,12 +173,12 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
         />
         <span className="checks-commit-title">{headCommit.title}</span>
         <span className="checks-commit-sha mono">
-          {headCommit.shortSha} <TriangleDownIcon size={12} />
+          {headCommit.shortSha}
         </span>
       </div>
 
-      <div className="checks-layout">
-        <div className="checks-sidebar" role="listbox" aria-label="CI checks">
+      <div className="checks-layout" data-view={showsRun ? "run" : "list"}>
+        <nav ref={listRef} className="checks-sidebar" aria-label="CI checks">
           {suites.map(([suiteName, runs]) => {
             const isCollapsed = !!collapsedSuites[suiteName];
             const annotationCount = runs.reduce((sum, r) => sum + r.annotations.length, 0);
@@ -196,10 +215,9 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
                       <button
                         key={run.id}
                         type="button"
-                        role="option"
-                        aria-selected={isSelected}
+                        aria-current={isSelected ? "true" : undefined}
                         className="checks-run-btn"
-                        onClick={() => openHere(checksKind({ ...params, runId: run.id }))}
+                        onClick={() => showRun(run.id)}
                       >
                         <span className="checks-run-left">
                           {run.conclusion === "success" ? (
@@ -220,11 +238,20 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
               </div>
             );
           })}
-        </div>
+        </nav>
 
         <div className="checks-detail">
           {selectedRun ? (
             <>
+              <button
+                ref={backRef}
+                type="button"
+                className="gh-btn gh-btn-sm checks-back-btn"
+                onClick={() => showRun()}
+              >
+                <ArrowLeftIcon size={12} />
+                <span>All checks</span>
+              </button>
               <div className="checks-detail-header">
                 <div>
                   <div className="checks-detail-title">
@@ -263,7 +290,7 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
                       className="checks-annotation-card"
                       data-level={ann.level}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                      <div className="checks-annotation-head">
                         <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                           {ann.level === "failure" ? (
                             <XCircleFillIcon size={14} className="gh-icon-danger" />
@@ -275,7 +302,6 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
                         <button
                           type="button"
                           className="pr-link-btn mono"
-                          style={{ fontSize: 11.5 }}
                           onClick={() => openAnnotatedFile(ann.path)}
                         >
                           {ann.path.split("/").pop()}:{ann.line}
@@ -291,7 +317,7 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
                 <div className="meta-section-head" style={{ marginBottom: 6 }}>
                   <span>Job logs</span>
                 </div>
-                <pre className="checks-log-box mono">{selectedRun.logs.join("\n")}</pre>
+                <pre className="checks-log-box mono" tabIndex={0} role="region" aria-label="Job logs">{selectedRun.logs.join("\n")}</pre>
               </div>
             </>
           ) : (
@@ -309,6 +335,8 @@ export const checksKind = definePane("checks", {
   params: checksParams,
   title: "Checks",
   icon: paneIcons.checks,
+  // The open run is a view of the same checks
+  identity: ({ repo, number }) => `${repo}#${number}`,
   width: { min: 280, comfortable: 360 },
   height: { min: 200 },
   Component: ChecksPane,
