@@ -13,6 +13,7 @@ Instead of jumping back and forth between separate Overview, Commits, Checks, an
 - **Smart top tabs:** Clicking **Commits** or **Checks** focuses or unfolds the pane if it is already open, or opens it beside your active pane without tearing down your layout.
 - **Resize panes and page width:** Drag dividers between panes, drag headers to split or tab panes, or drag the left and right outer edges of the workspace to widen or narrow the centered layout (double-click an outer edge to reset to GitHub's 1280px width).
 - **Keep your work safe:** Unsaved comment and thread reply drafts are protected by Jali's unsaved guard, and file diff scroll positions are preserved across folds and layout switches.
+- **Your layout is remembered:** Each layout comes back as you left it. **Reset** goes back to its original arrangement.
 - **Shareable URLs & keyboard shortcuts:** Layout state syncs to the URL (with Back/Forward support). Press `⌘K` / `Ctrl+K` for the command palette, or `F6` to jump between panes.
 - **Automatic mobile layout:** Narrow screens automatically fold lower-priority panes first and switch to a single-pane view below 600px.
 
@@ -37,6 +38,7 @@ Open the local URL shown in your terminal (default `http://localhost:5178`).
 ```bash
 pnpm dev        # Start the dev server
 pnpm test       # Run the deterministic Jali layout and guard tests
+pnpm test:e2e   # Run the browser tests (needs Google Chrome)
 pnpm typecheck  # Run TypeScript type checking
 pnpm build      # Typecheck and build for production
 ```
