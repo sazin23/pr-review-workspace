@@ -16,12 +16,8 @@ import { urlSync } from 'jali-layout/url'
 import { checksKind } from '../panes/checks'
 import { commitList } from '../panes/commitList'
 import { goToPane } from './paneActions'
-import {
-  DEFAULT_PR,
-  buildPrPresets,
-  prPanes,
-  type PrContext,
-} from './presets'
+import { DEFAULT_PR, type PrContext } from '../data/prFixture'
+import { buildPrPresets, prPanes } from './presets'
 
 export type TopTabId = 'overview' | 'commits' | 'checks' | 'files' | null
 

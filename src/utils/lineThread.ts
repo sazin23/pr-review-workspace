@@ -21,6 +21,12 @@ export function lineThreadId(path: string, position: { side: "add" | "del"; line
   return `line:${lineKey(position)}:${path}`;
 }
 
+/** The id for a file with no threads yet: the thread pane says so instead of keeping another file's thread. */
+export const fileThreadId = (path: string) => `file:${path}`;
+
+/** The file named by an id made by `fileThreadId`. */
+export const fileOfThreadId = (id: string) => (id.startsWith("file:") ? id.slice(5) : undefined);
+
 /** An empty thread for an id made by `lineThreadId`. It is only stored once its first comment is posted. */
 export function threadFromLineId(id: string): ReviewThread | undefined {
   const match = /^line:(add|del):(\d+):(.+)$/.exec(id);

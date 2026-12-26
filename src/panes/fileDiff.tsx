@@ -22,6 +22,7 @@ import {
   workspaceStore,
 } from "../store/workspaceStore";
 import { showIn } from "../layout/paneActions";
+import { goToNextUnviewed, nextUnviewed, toggleViewedAndGoOn } from "../layout/reviewFlow";
 import { lineKey, linePosition, lineThreadId } from "../utils/lineThread";
 import { highlightGitHubLine } from "../utils/syntaxHighlight";
 import { thread } from "./thread";
@@ -105,6 +106,23 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
     }
   }, [scrollKey, paused, mode]);
 
+  // A thread opened from elsewhere brings its line into view and points it out, once
+  const reveal = useWorkspaceStore((s) => (s.reveal?.path === params.path ? s.reveal : null));
+  useEffect(() => {
+    const box = scrollContainerRef.current;
+    if (!reveal || !box || paused) return;
+    const line = box.querySelector<HTMLElement>(`[data-line="${reveal.line}"]`);
+    if (line) {
+      const top = line.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      box.scrollTop += top - box.clientHeight / 3;
+      if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        const from = { boxShadow: "inset 0 0 0 99px var(--gh-accent-line)" };
+        line.animate?.([from, from, { boxShadow: "inset 0 0 0 99px transparent" }], 1200);
+      }
+    }
+    workspaceStore.clearReveal();
+  }, [reveal, paused]);
+
   useEffect(() => {
     if (!copied) return;
     const t = setTimeout(() => setCopied(false), 1400);
@@ -151,12 +169,20 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
     }
   };
 
+  // Only the diff that follows the file list moves on: one kept for comparing stays on its file
+  const toggleViewed = () =>
+    node.follows
+      ? toggleViewedAndGoOn(jali, params.path)
+      : workspaceStore.toggleFileViewed(params.path);
+
   const openThreadForLine = (line: DiffLine) => {
     const position = linePosition(line);
     if (!position) return;
     const threadId =
       threadsByLine.get(lineKey(position))?.id ?? lineThreadId(params.path, position);
     const ref = thread({ repo: params.repo, number: params.number, threadId });
+    const posted = threadsByLine.get(lineKey(position));
+    if (posted) workspaceStore.rememberThread(posted.id, params.path);
     showIn(jali, "thread-active", ref, node.id);
   };
 
@@ -174,7 +200,15 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
     {
       id: "diff.toggle-viewed",
       title: viewed ? "Mark file as unviewed" : "Mark file as viewed",
-      run: () => workspaceStore.toggleFileViewed(params.path),
+      run: () => toggleViewed(),
+    },
+    {
+      id: "diff.next-unviewed",
+      title: "Go to the next unviewed file",
+      disabled:
+        nextUnviewed(workspaceStore.getSnapshot().viewedFiles, params.path) === undefined &&
+        "Every other file is viewed",
+      run: () => goToNextUnviewed(jali, params.path),
     },
   ]);
 
@@ -237,7 +271,7 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
             <input
               type="checkbox"
               checked={viewed}
-              onChange={() => workspaceStore.toggleFileViewed(params.path)}
+              onChange={() => toggleViewed()}
             />
             <span>Viewed</span>
           </label>
@@ -345,6 +379,11 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
 
 type ThreadsByLine = Map<string, ReviewThread>;
 
+const lineOf = (line: DiffLine) => {
+  const position = linePosition(line);
+  return position && lineKey(position);
+};
+
 function AddThreadButton({ line, onOpen }: { line: DiffLine; onOpen: (line: DiffLine) => void }) {
   const position = linePosition(line);
   if (!position) return null;
@@ -425,7 +464,7 @@ function FragmentHunkUnified({
                 {line.type === "add" ? "+" : line.type === "del" ? "-" : " "}
               </span>
             </td>
-            <td className="diff-line-code">
+            <td className="diff-line-code" data-line={lineOf(line)}>
               {highlightGitHubLine(line.content, language)}
               <ThreadPill line={line} threadsByLine={threadsByLine} onOpen={onOpenThread} />
             </td>
@@ -479,6 +518,7 @@ function FragmentHunkSplit({
               <span aria-hidden="true">{deleted ? "-" : " "}</span>
             </td>
             <td
+              data-line={deleted && lineOf(deleted)}
               className={`diff-line-code diff-split-divider ${
                 left?.type === "del" ? "diff-row-del" : !left ? "diff-empty-cell" : ""
               }`}
@@ -500,6 +540,7 @@ function FragmentHunkSplit({
               <span aria-hidden="true">{right?.type === "add" ? "+" : " "}</span>
             </td>
             <td
+              data-line={right && lineOf(right)}
               className={`diff-line-code ${
                 right?.type === "add" ? "diff-row-add" : !right ? "diff-empty-cell" : ""
               }`}

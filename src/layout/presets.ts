@@ -1,5 +1,5 @@
 import { column, pane, row, tabs, type PresetOptions } from "jali-layout";
-import { PR_FIXTURE } from "../data/prFixture";
+import { DEFAULT_PR, PR_FIXTURE, type PrContext } from "../data/prFixture";
 import { checksKind } from "../panes/checks";
 import { commentsFeed } from "../panes/commentsFeed";
 import { commitList } from "../panes/commitList";
@@ -19,16 +19,6 @@ export const prPanes = [
   checksKind,
   commitList,
 ] as const;
-
-export interface PrContext {
-  repo: string;
-  number: number;
-}
-
-export const DEFAULT_PR: PrContext = {
-  repo: PR_FIXTURE.fullRepo,
-  number: PR_FIXTURE.number,
-};
 
 export const FIRST_FILE_PATH = PR_FIXTURE.files[0]!.path;
 export const SECOND_FILE_PATH = PR_FIXTURE.files[5]!.path; // AppointmentAnalyticsPage.tsx
@@ -85,8 +75,11 @@ export function buildPrPresets(pr: PrContext = DEFAULT_PR): PresetOptions[] {
           column(
             // Fixed, so spare room goes to the diff
             { px: 340 },
+            // Follows the file list too: each file brings its own thread
             pane(thread({ ...pr, threadId: DEFAULT_THREAD_ID }), {
               id: "thread-active",
+              linkedTo: "files",
+              follows: true,
               weight: 1.2,
             }),
             tabs(

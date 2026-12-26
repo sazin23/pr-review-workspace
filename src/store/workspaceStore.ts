@@ -53,6 +53,10 @@ export interface WorkspaceSnapshot {
   diffScrollTop: Record<string, number>;
   /** Reviewed/viewed file paths */
   viewedFiles: Record<string, boolean>;
+  /** The thread last open in each file, so coming back to a file brings it back */
+  lastThread: Record<string, string>;
+  /** A line the diff of `path` should scroll to and point out, once */
+  reveal: { path: string; line: string } | null;
   /** Live comments feed */
   comments: TimelineComment[];
   /** Live inline review threads */
@@ -77,6 +81,8 @@ function createInitialState(): WorkspaceSnapshot {
   return {
     diffScrollTop: {},
     viewedFiles: {},
+    lastThread: {},
+    reveal: null,
     comments: PR_FIXTURE.comments.map((c) => ({ ...c })),
     threads: PR_FIXTURE.threads.map((t) => ({
       ...t,
@@ -139,6 +145,27 @@ export const workspaceStore = {
       ...state,
       diffScrollTop: { ...state.diffScrollTop, [key]: rounded },
     };
+    emit();
+  },
+
+  rememberThread(id: string, path: string) {
+    state = { ...state, lastThread: { ...state.lastThread, [path]: id } };
+    emit();
+  },
+
+  /** Remember a thread as its file's, and point out its line in the diff. */
+  revealThread(id: string, path: string, line: string) {
+    state = {
+      ...state,
+      lastThread: { ...state.lastThread, [path]: id },
+      reveal: { path, line },
+    };
+    emit();
+  },
+
+  clearReveal() {
+    if (!state.reveal) return;
+    state = { ...state, reveal: null };
     emit();
   },
 

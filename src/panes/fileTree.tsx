@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent } from "react";
+import { useEffect, useMemo, type KeyboardEvent } from "react";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -19,6 +19,7 @@ import {
 import { PR_FIXTURE, type ChangedFile } from "../data/prFixture";
 import { paneIcons } from "../icons/githubIcons";
 import { goTo } from "../layout/paneActions";
+import { toggleViewedAndGoOn } from "../layout/reviewFlow";
 import { useWorkspaceStore, workspaceStore } from "../store/workspaceStore";
 import { fileDiff } from "./fileDiff";
 
@@ -59,13 +60,18 @@ function FileTreePane({
 
   const optionId = (file: ChangedFile) => `${node.id}-file-${PR_FIXTURE.files.indexOf(file)}`;
 
+  // Keys, a thread or the next unviewed file can all move the selection
+  const selectedId = selectedIndex >= 0 ? optionId(filtered[selectedIndex]!) : undefined;
+  useEffect(() => {
+    if (selectedId) document.getElementById(selectedId)?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedId]);
+
   const makeRef = (file: ChangedFile) =>
     fileDiff({ repo: params.repo, number: params.number, path: file.path });
 
   const selectFile = (file: ChangedFile) => {
     const ref = makeRef(file);
     select(ref);
-    document.getElementById(optionId(file))?.scrollIntoView?.({ block: "nearest" });
   };
 
   const openFileCanonically = (file: ChangedFile) => {
@@ -110,7 +116,7 @@ function FileTreePane({
       openFileCanonically(filtered[selectedIndex]!);
     } else if (e.key === "v" && !e.altKey && selectedIndex >= 0) {
       e.preventDefault();
-      workspaceStore.toggleFileViewed(filtered[selectedIndex]!.path);
+      toggleViewedAndGoOn(jali, filtered[selectedIndex]!.path);
     }
   };
 
@@ -195,7 +201,9 @@ function FileTreePane({
         </div>
         <div className="filetree-progress-row">
           <span>
-            {viewedCount} / {PR_FIXTURE.files.length} viewed
+            {viewedCount === PR_FIXTURE.files.length
+              ? "All files viewed"
+              : `${viewedCount} / ${PR_FIXTURE.files.length} viewed`}
           </span>
           <div className="filetree-progress-bar" aria-hidden="true">
             <div
@@ -210,9 +218,7 @@ function FileTreePane({
         role="listbox"
         aria-label="Changed files"
         tabIndex={0}
-        aria-activedescendant={
-          selectedIndex >= 0 ? optionId(filtered[selectedIndex]!) : undefined
-        }
+        aria-activedescendant={selectedId}
         className="filetree-list"
         onKeyDown={onListKeyDown}
       >

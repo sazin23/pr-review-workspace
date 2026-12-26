@@ -41,7 +41,7 @@ import {
   useJaliState,
   useJaliTheme,
 } from "jali-layout/react";
-import { PR_FIXTURE } from "../data/prFixture";
+import { DEFAULT_PR, PR_FIXTURE } from "../data/prFixture";
 import {
   activateChecksTab,
   activateCommitsTab,
@@ -50,7 +50,6 @@ import {
   deriveActiveTopTab,
 } from "../layout/createPrJali";
 import { goToPane } from "../layout/paneActions";
-import { DEFAULT_PR } from "../layout/presets";
 import { commentsFeed } from "../panes/commentsFeed";
 import {
   DEFAULT_WORKSPACE_WIDTH,
