@@ -33,6 +33,7 @@ import {
   useWorkspaceStore,
   workspaceStore,
 } from "../store/workspaceStore";
+import { showIn } from "../layout/paneActions";
 import { commitList } from "./commitList";
 import { thread } from "./thread";
 
@@ -43,7 +44,7 @@ export const commentsFeedParams = {
   number: Number,
 };
 
-function CommentsFeedPane({ params, openBeside }: PaneProps<typeof commentsFeedParams>) {
+function CommentsFeedPane({ params, node }: PaneProps<typeof commentsFeedParams>) {
   const jali = useJali();
   // Pane state, not a param: Jali treats a changed param as another object and would ask to discard the draft
   const [activeFilter, setFilter] = usePaneState<CommentFilter>("filter", "all");
@@ -102,28 +103,11 @@ function CommentsFeedPane({ params, openBeside }: PaneProps<typeof commentsFeedP
     }
   };
 
-  const openThreadById = (threadId: string) => {
-    const ref = thread({ repo: params.repo, number: params.number, threadId });
-    const existing = jali.model().pane("thread-active");
-    if (existing) {
-      jali.actions.openHere(existing.id, ref);
-      jali.actions.focus(existing.id);
-    } else {
-      openBeside(ref);
-    }
-  };
+  const openThreadById = (threadId: string) =>
+    showIn(jali, "thread-active", thread({ ...params, threadId }), node.id);
 
-  const focusCommit = (sha: string) => {
-    const ref = commitList({ repo: params.repo, number: params.number, sha });
-    const existing = jali.model().pane("commits");
-    if (existing) {
-      if (existing.where === "tucked") jali.actions.putBack(existing.id);
-      jali.actions.openHere(existing.id, ref);
-      jali.actions.focus(existing.id);
-    } else {
-      openBeside(ref);
-    }
-  };
+  const focusCommit = (sha: string) =>
+    showIn(jali, "commits", commitList({ ...params, sha }), node.id);
 
   return (
     <div className="pane-body">

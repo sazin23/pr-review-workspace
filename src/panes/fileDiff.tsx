@@ -21,6 +21,7 @@ import {
   useWorkspaceStore,
   workspaceStore,
 } from "../store/workspaceStore";
+import { showIn } from "../layout/paneActions";
 import { lineKey, linePosition, lineThreadId } from "../utils/lineThread";
 import { highlightGitHubLine } from "../utils/syntaxHighlight";
 import { thread } from "./thread";
@@ -156,13 +157,7 @@ function FileDiffPane({ params, node, openBeside, paused }: PaneProps<typeof fil
     const threadId =
       threadsByLine.get(lineKey(position))?.id ?? lineThreadId(params.path, position);
     const ref = thread({ repo: params.repo, number: params.number, threadId });
-    const existingPane = jali.model().pane("thread-active");
-    if (existingPane) {
-      jali.actions.openHere(existingPane.id, ref);
-      jali.actions.focus(existingPane.id);
-    } else {
-      openBeside(ref);
-    }
+    showIn(jali, "thread-active", ref, node.id);
   };
 
   useCommands([

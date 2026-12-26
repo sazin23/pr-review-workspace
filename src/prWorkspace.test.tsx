@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { memoryLocation, memoryStorage } from "jali-layout";
+import { memoryLocation, memoryStorage, type JaliOptions } from "jali-layout";
 import { JaliRoot } from "jali-layout/react";
 import {
   answerDiscard,
@@ -8,6 +8,7 @@ import {
   discardQuestion,
   paneStateOf,
   reportUnsaved,
+  testJaliOptions,
 } from "jali-layout/testing";
 import {
   activateChecksTab,
@@ -16,31 +17,28 @@ import {
   activateOverviewTab,
   createPrJali,
   deriveActiveTopTab,
-  openCanonicalFileDiff,
 } from "./layout/createPrJali";
 import {
   DEFAULT_PR,
   FIRST_FILE_PATH,
   SECOND_FILE_PATH,
-  buildPrPresets,
   prPanes,
 } from "./layout/presets";
+import { goTo } from "./layout/paneActions";
 import { fileDiff } from "./panes/fileDiff";
 import { thread } from "./panes/thread";
 import { PR_FIXTURE } from "./data/prFixture";
 import { diffScrollKey, workspaceStore } from "./store/workspaceStore";
 import { lineThreadId } from "./utils/lineThread";
 
-function makeTestWorkspace(size = { width: 1440, height: 900 }, search?: string) {
-  return createTestJali({
-    panes: [...prPanes],
-    presets: buildPrPresets(DEFAULT_PR),
-    preset: "triage",
-    gap: 1,
-    phone: { below: 600 },
-    size,
-    search,
-  });
+/** The app's own instance, with its address and storage in memory. */
+function makeTestWorkspace(
+  { size = { width: 1440, height: 900 }, ...overrides }: Partial<JaliOptions> & {
+    size?: { width: number; height: number };
+  } = {},
+) {
+  const { options, location } = testJaliOptions({ size });
+  return { jali: createPrJali({ overrides: { ...options, ...overrides } }), location };
 }
 
 afterEach(() => {
@@ -60,19 +58,14 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     expect(diffPanesBefore.map((p) => p.id)).toEqual(["diff-primary", "diff-secondary"]);
 
     // Opening an already-open path focuses it instead of duplicating
-    const focusRes = openCanonicalFileDiff(
-      jali,
-      "diff-primary",
-      SECOND_FILE_PATH,
-      DEFAULT_PR,
-    );
+    const focusRes = goTo(jali, "diff-primary", fileDiff({ ...DEFAULT_PR, path: SECOND_FILE_PATH }));
     expect(focusRes).toMatchObject({ ok: true, pane: "diff-secondary" });
     expect(jali.get().view.focused).toBe("diff-secondary");
     expect(jali.model().panes.filter((p) => p.ref.kind === "fileDiff")).toHaveLength(2);
 
     // Opening a third, distinct path adds a new fileDiff pane beside the source
     const thirdPath = PR_FIXTURE.files[1]!.path;
-    const openThird = openCanonicalFileDiff(jali, "diff-secondary", thirdPath, DEFAULT_PR);
+    const openThird = goTo(jali, "diff-secondary", fileDiff({ ...DEFAULT_PR, path: thirdPath }));
     expect(openThird.ok).toBe(true);
     expect(jali.model().panes.filter((p) => p.ref.kind === "fileDiff")).toHaveLength(3);
   });
@@ -230,19 +223,15 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
   it("folds prMeta first in Triage and fileTree first in Deep Audit on constrained viewports", () => {
     // Triage at constrained height where the right column (checks + meta) cannot both fit vertically:
     // prMeta (priority: "supporting") folds before overview, comments, or checks.
-    const triageNarrow = makeTestWorkspace({ width: 700, height: 340 });
+    const triageNarrow = makeTestWorkspace({ size: { width: 700, height: 340 } });
     expect(triageNarrow.jali.model().pane("meta")?.where).toBe("folded");
     expect(triageNarrow.jali.model().pane("overview")?.where).toBe("shown");
     triageNarrow.jali.destroy();
 
     // Deep Audit at constrained width (760px: fileTree 220 + diff-primary 360 + thread 260 = 840 > 760):
     // fileTree (priority: "supporting") folds first while diff-primary remains shown!
-    const deepAuditNarrow = createTestJali({
-      panes: [...prPanes],
-      presets: buildPrPresets(DEFAULT_PR),
+    const deepAuditNarrow = makeTestWorkspace({
       preset: "deep-audit",
-      gap: 1,
-      phone: { below: 600 },
       size: { width: 760, height: 800 },
     });
     expect(deepAuditNarrow.jali.model().pane("files")?.where).toBe("folded");
@@ -343,11 +332,7 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
   it("keeps split view, with comment buttons, when another file is selected", () => {
     vi.useFakeTimers();
     workspaceStore.setDiffMode("split");
-    const { jali } = createTestJali({
-      panes: [...prPanes],
-      presets: buildPrPresets(DEFAULT_PR),
-      preset: "deep-audit",
-    });
+    const { jali } = makeTestWorkspace({ preset: "deep-audit" });
     render(<JaliRoot jali={jali} />);
     act(() => {
       jali.actions.select("files", fileDiff({ ...DEFAULT_PR, path: SECOND_FILE_PATH }));
@@ -360,11 +345,7 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
   });
 
   it("tells screen readers which file is selected, and marks it viewed with V", () => {
-    const { jali } = createTestJali({
-      panes: [...prPanes],
-      presets: buildPrPresets(DEFAULT_PR),
-      preset: "deep-audit",
-    });
+    const { jali } = makeTestWorkspace({ preset: "deep-audit" });
     render(<JaliRoot jali={jali} />);
     const list = screen.getByLabelText("Changed files");
     const active = () => document.getElementById(list.getAttribute("aria-activedescendant")!);
