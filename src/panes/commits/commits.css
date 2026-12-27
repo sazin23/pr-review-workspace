@@ -1,0 +1,37 @@
+@layer app {
+  .commit-day {
+    margin: 0 0 8px;
+    color: var(--ink-soft);
+  }
+  .commit-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .commit {
+    display: grid;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .commit + .commit {
+    border-top: 1px solid var(--line);
+  }
+  .commit p {
+    margin: 0;
+  }
+  .commit-sha,
+  .commit-by {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .commit-sha {
+    color: var(--ink-soft);
+    font-size: var(--type-small);
+  }
+  .commit-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+}

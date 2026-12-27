@@ -1,0 +1,57 @@
+@layer app {
+  .detail h3,
+  .detail p {
+    margin: 0;
+  }
+  .detail {
+    display: grid;
+    gap: 8px;
+  }
+  .detail + .detail {
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 3px 10px 3px 5px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 16px;
+    background: none;
+    color: var(--ink-soft);
+    font-size: var(--type-small);
+  }
+  .choice:hover {
+    background: var(--hover);
+  }
+  .choice[aria-pressed="true"] {
+    border: 1px solid var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .choice[aria-pressed="false"] .avatar,
+  .choice[aria-pressed="false"] .dot {
+    opacity: 0.55;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    margin-inline-start: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .dot[data-tone="purple"] {
+    background: var(--merged);
+  }
+  .dot[data-tone="green"] {
+    background: var(--good-fill);
+  }
+}

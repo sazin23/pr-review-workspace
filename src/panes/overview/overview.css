@@ -1,0 +1,87 @@
+@layer app {
+  .merge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 14px 16px;
+  }
+  .merge-words {
+    flex: 1 1 180px;
+  }
+  .merge h3,
+  .merge p {
+    margin: 0;
+  }
+  .standings {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+  }
+  .standing {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 12px 16px;
+    border: 0;
+    border-inline-start: 1px solid var(--line);
+    background: none;
+    text-align: start;
+  }
+  .standing:first-child {
+    border-inline-start: 0;
+  }
+  button.standing:hover {
+    background: var(--surface-soft);
+  }
+  .standing-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .standing-head svg {
+    align-self: center;
+    margin-inline-start: auto;
+  }
+  @container (max-width: 480px) {
+    .standings {
+      grid-template-columns: 1fr;
+    }
+    .standing {
+      border-inline-start: 0;
+    }
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 7px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar > span {
+    background: var(--track);
+  }
+  .bar > [data-tone="good"] {
+    background: var(--good-fill);
+  }
+  .bar > [data-tone="bad"] {
+    background: var(--bad-fill);
+  }
+  .about {
+    font-size: var(--type-reading);
+    line-height: var(--lead-text);
+  }
+  .about p {
+    margin: 0 0 12px;
+  }
+  .about ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-inline-start: 22px;
+  }
+  .about ul ul {
+    gap: 4px;
+    margin-top: 5px;
+  }
+}
