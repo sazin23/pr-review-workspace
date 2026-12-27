@@ -19,15 +19,15 @@ import {
   deriveActiveTopTab,
 } from "./layout/createPrJali";
 import {
-  DEFAULT_PR,
   FIRST_FILE_PATH,
   SECOND_FILE_PATH,
   prPanes,
 } from "./layout/presets";
 import { goTo } from "./layout/paneActions";
+import { goToThread, nextUnresolved, nextUnviewed } from "./layout/reviewFlow";
 import { fileDiff } from "./panes/fileDiff";
 import { thread } from "./panes/thread";
-import { PR_FIXTURE } from "./data/prFixture";
+import { DEFAULT_PR, PR_FIXTURE } from "./data/prFixture";
 import { diffScrollKey, workspaceStore } from "./store/workspaceStore";
 import { lineThreadId } from "./utils/lineThread";
 
@@ -351,11 +351,45 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     const active = () => document.getElementById(list.getAttribute("aria-activedescendant")!);
     expect(active()?.getAttribute("aria-label")).toBe("EChart.tsx, added, not viewed");
 
+    // V marks the file and goes on to the next one not viewed; marking it unviewed stays put
     fireEvent.keyDown(list, { key: "v" });
-    expect(active()?.getAttribute("aria-label")).toBe("EChart.tsx, added, viewed");
-    fireEvent.keyDown(list, { key: "j" });
+    expect(screen.getByLabelText("EChart.tsx, added, viewed")).toBeDefined();
     expect(active()?.getAttribute("aria-label")).toBe("useResolvedCssColors.ts, added, not viewed");
+    fireEvent.keyDown(list, { key: "k" });
+    fireEvent.keyDown(list, { key: "v" });
+    expect(active()?.getAttribute("aria-label")).toBe("EChart.tsx, added, not viewed");
     jali.destroy();
+  });
+
+  it("brings each file's own thread, and goes round the unresolved ones", () => {
+    vi.useFakeTimers();
+    const { jali } = makeTestWorkspace({ preset: "deep-audit" });
+    const threadId = () => jali.model().pane("thread-active")?.ref.params.threadId;
+    const select = (path: string) => {
+      jali.actions.select("files", fileDiff({ ...DEFAULT_PR, path }));
+      vi.advanceTimersByTime(200);
+    };
+    expect(threadId()).toBe("thread-echart-resize");
+    select(PR_FIXTURE.files[1]!.path);
+    expect(threadId()).toBe("thread-css-colors");
+    select("package.json");
+    expect(threadId()).toBe("file:package.json");
+
+    // A thread brings its file, and is still there on coming back to that file
+    const { threads } = workspaceStore.getSnapshot();
+    expect(nextUnresolved(threads, "thread-echart-resize", 1)?.id).toBe("thread-css-colors");
+    expect(nextUnresolved(threads, "thread-css-colors", 1)?.id).toBe("thread-echart-resize");
+    goToThread(jali, "thread-active", threads.find((t) => t.id === "thread-progress-pct")!);
+    vi.advanceTimersByTime(200);
+    expect(threadId()).toBe("thread-progress-pct");
+    expect(jali.model().pane("diff-primary")?.ref.params.path).toBe(SECOND_FILE_PATH);
+  });
+
+  it("finds the next unviewed file, going round at the end", () => {
+    const paths = PR_FIXTURE.files.map((f) => f.path);
+    expect(nextUnviewed({ [paths[1]!]: true }, paths[0]!)).toBe(paths[2]);
+    expect(nextUnviewed({}, paths.at(-1)!)).toBe(paths[0]);
+    expect(nextUnviewed(Object.fromEntries(paths.map((p) => [p, true])), paths[0]!)).toBeUndefined();
   });
 
   it("says a thread was not found instead of showing another one", () => {

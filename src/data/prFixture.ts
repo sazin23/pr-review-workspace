@@ -883,6 +883,17 @@ export const PR_FIXTURE: PrFixture = {
   ],
 };
 
+/** Which pull request a pane is about. */
+export interface PrContext {
+  repo: string;
+  number: number;
+}
+
+export const DEFAULT_PR: PrContext = {
+  repo: PR_FIXTURE.fullRepo,
+  number: PR_FIXTURE.number,
+};
+
 export function findFileByPath(path: string): ChangedFile | undefined {
   return PR_FIXTURE.files.find((f) => f.path === path);
 }
