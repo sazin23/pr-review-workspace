@@ -96,7 +96,8 @@ export function createPrJali(options: CreatePrJaliOptions = {}) {
   const overrideFeatures = options.overrides?.features ?? []
 
   return createJali({
-    id: 'gh-pr',
+    // Also names what is saved on the device: layouts, drafts and settings
+    id: 'review',
     name: `PR #${pr.number}`,
     panes: [...prPanes],
     presets,

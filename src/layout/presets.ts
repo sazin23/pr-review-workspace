@@ -21,7 +21,8 @@ export const prPanes = [
 ] as const;
 
 export const FIRST_FILE_PATH = PR_FIXTURE.files[0]!.path;
-export const SECOND_FILE_PATH = PR_FIXTURE.files[5]!.path; // AppointmentAnalyticsPage.tsx
+/** The board itself: it uses what the first file makes. */
+export const SECOND_FILE_PATH = "src/board/DepartureBoard.tsx";
 export const DEFAULT_THREAD_ID = PR_FIXTURE.threads[0]!.id;
 
 export type PrPresetId = "triage" | "deep-audit" | "cross-file-compare";

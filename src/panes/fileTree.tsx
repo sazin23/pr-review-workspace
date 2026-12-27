@@ -1,9 +1,10 @@
-import { useEffect, useMemo, type KeyboardEvent } from "react";
+import { useEffect, useMemo, type KeyboardEvent, type ReactNode } from "react";
 import {
   CheckIcon,
-  ChevronDownIcon,
   DiffAddedIcon,
   DiffModifiedIcon,
+  DiffRemovedIcon,
+  DiffRenamedIcon,
   FileDirectoryOpenFillIcon,
   FilterIcon,
   SearchIcon,
@@ -20,6 +21,7 @@ import { PR_FIXTURE, type ChangedFile } from "../data/prFixture";
 import { paneIcons } from "../icons/githubIcons";
 import { goTo } from "../layout/paneActions";
 import { toggleViewedAndGoOn } from "../layout/reviewFlow";
+import { toTree, type Folder } from "../utils/fileTree";
 import { useWorkspaceStore, workspaceStore } from "../store/workspaceStore";
 import { fileDiff } from "./fileDiff";
 
@@ -27,6 +29,13 @@ export const fileTreeParams = {
   repo: String,
   number: Number,
   filter: optional(String),
+};
+
+const STATUS_ICONS = {
+  added: DiffAddedIcon,
+  removed: DiffRemovedIcon,
+  renamed: DiffRenamedIcon,
+  modified: DiffModifiedIcon,
 };
 
 function FileTreePane({
@@ -120,17 +129,13 @@ function FileTreePane({
     }
   };
 
-  const echartFiles = filtered.filter((f) => f.dir.endsWith("/EChart"));
-  const pageFiles = filtered.filter(
-    (f) => f.dir === "src/components/pages/AppointmentAnalyticsPage",
-  );
-  const rootFiles = filtered.filter((f) => f.dir === "");
 
   const renderFileRow = (file: ChangedFile, depth: number) => {
     const isSelected = file.path === selectedPath;
     const isViewed = !!viewedFiles[file.path];
+    const StatusIcon = STATUS_ICONS[file.status];
     return (
-      <div
+      <li
         key={file.path}
         id={optionId(file)}
         role="option"
@@ -141,11 +146,7 @@ function FileTreePane({
         onClick={() => selectFile(file)}
         onDoubleClick={() => openFileCanonically(file)}
       >
-        {file.status === "added" ? (
-          <DiffAddedIcon size={15} className="gh-icon-success" />
-        ) : (
-          <DiffModifiedIcon size={15} className="gh-icon-muted" />
-        )}
+        <StatusIcon size={15} className={file.status === "added" ? "gh-icon-success" : file.status === "removed" ? "gh-icon-danger" : "gh-icon-muted"} />
         <span className="filetree-item-name" title={file.path}>
           {file.name}
         </span>
@@ -168,13 +169,33 @@ function FileTreePane({
         >
           <CheckIcon size={11} />
         </span>
-      </div>
+      </li>
     );
   };
 
+  const renderFolder = (folder: Folder, depth: number): ReactNode => (
+    <>
+      {folder.folders.map((child) => (
+        <li key={child.path} role="presentation">
+          <div
+            className="filetree-dir-label"
+            title={child.path}
+            style={{ paddingLeft: 6 + depth * 14 }}
+          >
+            <FileDirectoryOpenFillIcon size={15} className="gh-icon-folder" />
+            <span className="filetree-dir-text">{child.name}</span>
+          </div>
+          <ul role="presentation" className="filetree-folder">
+            {renderFolder(child, depth + 1)}
+          </ul>
+        </li>
+      ))}
+      {folder.files.map((file) => renderFileRow(file, depth))}
+    </>
+  );
+
   return (
     <div className="pane-body-flush">
-      {/* Exact Screenshot 5 top bar: [Search Filter files...] [Filter icon btn] */}
       <div className="filetree-top">
         <div className="filetree-search-row">
           <div className="filetree-search-wrap">
@@ -222,31 +243,7 @@ function FileTreePane({
         className="filetree-list"
         onKeyDown={onListKeyDown}
       >
-        {(echartFiles.length > 0 || pageFiles.length > 0) && (
-          <li role="presentation">
-            <div className="filetree-dir-label" title="src/components/pages/AppointmentAnalyticsPage">
-              <ChevronDownIcon size={13} className="gh-icon-muted" />
-              <FileDirectoryOpenFillIcon size={15} className="gh-icon-folder" />
-              <span className="filetree-dir-text">
-                src/components/pages/AppointmentAnalyticsPage
-              </span>
-            </div>
-            {echartFiles.length > 0 && (
-              <div className="filetree-nested-group">
-                <div className="filetree-dir-label" style={{ paddingLeft: 20 }}>
-                  <ChevronDownIcon size={13} className="gh-icon-muted" />
-                  <FileDirectoryOpenFillIcon size={15} className="gh-icon-folder" />
-                  <span className="filetree-dir-text">EChart</span>
-                </div>
-                {echartFiles.map((f) => renderFileRow(f, 2))}
-              </div>
-            )}
-            {pageFiles.map((f) => renderFileRow(f, 1))}
-          </li>
-        )}
-        {rootFiles.length > 0 && (
-          <li role="presentation">{rootFiles.map((f) => renderFileRow(f, 0))}</li>
-        )}
+        {renderFolder(toTree(filtered), 0)}
         {filtered.length === 0 && (
           <li className="meta-empty" style={{ padding: 12 }}>
             No files match "{query}".

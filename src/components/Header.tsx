@@ -1,37 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  AgentIcon,
-  BookmarkIcon,
   CheckCircleFillIcon,
   CheckIcon,
   ChecklistIcon,
-  CodeIcon,
   ColumnsIcon,
-  CommandPaletteIcon,
   CommentIcon,
   CopyIcon,
   FileDiffIcon,
-  GearIcon,
   GitCommitIcon,
   GitPullRequestClosedIcon,
   GitPullRequestDraftIcon,
   GitPullRequestIcon,
-  GraphIcon,
-  InboxIcon,
   IssueOpenedIcon,
-  MarkGithubIcon,
   MoonIcon,
   NoteIcon,
-  PlayIcon,
-  PlusIcon,
-  RepoLockedIcon,
   SearchIcon,
-  ShieldIcon,
   SidebarCollapseIcon,
   SidebarExpandIcon,
   SunIcon,
-  TableIcon,
-  ThreeBarsIcon,
   TriangleDownIcon,
 } from "@primer/octicons-react";
 import {
@@ -49,6 +35,7 @@ import {
   activateOverviewTab,
   deriveActiveTopTab,
 } from "../layout/createPrJali";
+import { Logo } from "./Logo";
 import { goToPane } from "../layout/paneActions";
 import { goToThread } from "../layout/reviewFlow";
 import { commentsFeed } from "../panes/commentsFeed";
@@ -58,10 +45,8 @@ import {
   workspaceStore,
 } from "../store/workspaceStore";
 
-/** GitHub's own pages. The demo shows their buttons for the look, but they lead nowhere. */
-const notInDemo = { disabled: true, title: "Not part of this demo" };
-
-export function GitHubOuterShell() {
+/** The app's bars above the panes: its name and search, the pull request, and the layouts. */
+export function Header() {
   const jali = useJali();
   const presetId = useJaliState((s) => s.presetId);
   const focusedId = useJaliState((s) => s.view.focused);
@@ -121,121 +106,40 @@ export function GitHubOuterShell() {
 
   return (
     <header className="gh-shell" data-jali-chrome="">
-      {/* Global Repository Nav Bar (GitHub Primer #f6f8fa) */}
       <div className="gh-global-bar">
         <div className="gh-global-top">
           <div className="gh-global-left">
-            <button
-              type="button"
-              className="gh-square-btn"
-              aria-label="Open command palette"
-              title="Open command palette (Ctrl+K / ⌘K)"
-              onClick={() => jali.dialogs.openPalette()}
-            >
-              <ThreeBarsIcon size={16} />
-            </button>
-            <span className="gh-mark" aria-hidden="true">
-              <MarkGithubIcon size={32} />
+            <span className="brand">
+              <Logo />
+              Margin
             </span>
-            <nav className="gh-breadcrumb" aria-label="Repository breadcrumb">
+            <span className="gh-breadcrumb">
               <span className="gh-breadcrumb-owner">{PR_FIXTURE.owner}</span>
               <span className="gh-breadcrumb-sep">/</span>
-              <RepoLockedIcon size={14} className="gh-icon-muted" />
               <span className="gh-breadcrumb-repo">{PR_FIXTURE.repo}</span>
-              <TriangleDownIcon size={12} className="gh-icon-muted" />
-            </nav>
+            </span>
           </div>
 
           <div className="gh-global-right">
-            {/* Joined Search + Command Palette bar (exact Screenshot 1) */}
-            <div className="gh-search-group">
-              <button
-                type="button"
-                className="gh-search-trigger"
-                aria-label="Search commands"
-                onClick={() => jali.dialogs.openPalette()}
-              >
-                <SearchIcon size={15} className="gh-icon-muted" />
-                <span className="gh-search-text">
-                  Search commands <kbd className="gh-kbd mono">{paletteKeys}</kbd>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="gh-cmd-palette-btn"
-                aria-label="Open command palette"
-                title="Open command palette (⌘K / Ctrl+K)"
-                onClick={() => jali.dialogs.openPalette()}
-              >
-                <CommandPaletteIcon size={15} />
-              </button>
-            </div>
-
-            <div className="gh-global-divider" aria-hidden="true" />
-            <button type="button" className="gh-square-btn gh-square-btn-wide" aria-label="Create new" {...notInDemo}>
-              <PlusIcon size={15} />
-              <TriangleDownIcon size={12} />
+            <button
+              type="button"
+              className="gh-search-trigger"
+              aria-label="Search commands"
+              onClick={() => jali.dialogs.openPalette()}
+            >
+              <SearchIcon size={15} className="gh-icon-muted" />
+              <span className="gh-search-text">
+                Search commands <kbd className="gh-kbd mono">{paletteKeys}</kbd>
+              </span>
             </button>
-            <button type="button" className="gh-square-btn" aria-label="Issues" {...notInDemo}>
-              <IssueOpenedIcon size={15} />
-            </button>
-            <button type="button" className="gh-square-btn" aria-label="Pull requests" {...notInDemo}>
-              <GitPullRequestIcon size={15} />
-            </button>
-            <button type="button" className="gh-square-btn" aria-label="Bookmarks" {...notInDemo}>
-              <BookmarkIcon size={15} />
-            </button>
-            <button type="button" className="gh-square-btn" aria-label="Notifications" {...notInDemo}>
-              <InboxIcon size={15} />
-            </button>
-            <span className="gh-avatar gh-avatar-lg" title={PR_FIXTURE.author}>
-              {PR_FIXTURE.author.slice(0, 2).toUpperCase()}
+            <span className="gh-avatar gh-avatar-lg" title={`You are ${PR_FIXTURE.viewer}`}>
+              {PR_FIXTURE.viewer.slice(0, 2).toUpperCase()}
             </span>
           </div>
         </div>
-
-        <nav className="gh-repo-nav" aria-label="Repository sections">
-          <span className="gh-repo-nav-item">
-            <CodeIcon size={16} className="gh-icon-muted" />
-            <span>Code</span>
-          </span>
-          <span className="gh-repo-nav-item">
-            <IssueOpenedIcon size={16} className="gh-icon-muted" />
-            <span>Issues</span>
-          </span>
-          <span className="gh-repo-nav-item" data-active="true">
-            <GitPullRequestIcon size={16} />
-            <span>Pull requests</span>
-            <span className="gh-counter">14</span>
-          </span>
-          <span className="gh-repo-nav-item">
-            <AgentIcon size={16} className="gh-icon-muted" />
-            <span>Agents</span>
-          </span>
-          <span className="gh-repo-nav-item">
-            <PlayIcon size={16} className="gh-icon-muted" />
-            <span>Actions</span>
-          </span>
-          <span className="gh-repo-nav-item">
-            <TableIcon size={16} className="gh-icon-muted" />
-            <span>Projects</span>
-          </span>
-          <span className="gh-repo-nav-item">
-            <ShieldIcon size={16} className="gh-icon-muted" />
-            <span>Security and quality</span>
-          </span>
-          <span className="gh-repo-nav-item">
-            <GraphIcon size={16} className="gh-icon-muted" />
-            <span>Insights</span>
-          </span>
-          <span className="gh-repo-nav-item">
-            <GearIcon size={16} className="gh-icon-muted" />
-            <span>Settings</span>
-          </span>
-        </nav>
       </div>
 
-      {/* Sticky PR Utility Strip (exact Screenshot 1 row: #128 title [copy]  |  Merge status  Submit review ▾ | 3 icons) */}
+      {/* Sticky PR Utility Strip */}
       <div className="gh-sticky-pr-strip">
         <div className="gh-sticky-pr-left">
           {compactHeader && (
@@ -465,7 +369,7 @@ export function GitHubOuterShell() {
         </div>
       </div>
 
-      {/* Full PR Title & Branch Meta Header (exact Screenshot 1 styling; collapsible via right button) */}
+      {/* Full PR Title & Branch Meta Header */}
       {!compactHeader && (
         <div className="gh-pr-hero">
           <div className="gh-container-xl">
@@ -599,7 +503,7 @@ export function GitHubOuterShell() {
                   workspaceWidth === "full" ? DEFAULT_WORKSPACE_WIDTH : "full",
                 )
               }
-              title="Toggle between GitHub default width (1280px) and full width — or drag outer edges"
+              title="Switch between 1280px and the full width. You can also drag the outer edges"
             >
               <span className="mono" style={{ fontSize: 11.5 }}>
                 {workspaceWidth === "full" ? "Full" : `${workspaceWidth}px`}

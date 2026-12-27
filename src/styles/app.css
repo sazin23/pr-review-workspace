@@ -416,14 +416,6 @@
   /* =========================================================================
      Semantic Icon Colors & Inline Icon Buttons
      ========================================================================= */
-  .gh-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--gh-fg-default);
-    flex-shrink: 0;
-  }
-
   .gh-icon-muted {
     color: var(--gh-fg-muted);
     flex-shrink: 0;
@@ -470,7 +462,7 @@
   }
 
   /* =========================================================================
-     Fixed GitHub Outer Shell (Screenshots 1–5)
+     Fixed GitHub Outer Shell
      ========================================================================= */
   .gh-shell {
     flex: 0 0 auto;
@@ -489,7 +481,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 16px 4px;
+    padding: 8px 16px;
     min-height: 48px;
   }
 
@@ -514,12 +506,6 @@
     flex-shrink: 0;
   }
 
-  .gh-square-btn-wide {
-    width: auto;
-    padding: 0 8px;
-    gap: 2px;
-  }
-
   .gh-square-btn:hover:not(:disabled),
   .gh-square-btn[aria-pressed='true'] {
     background: rgba(129, 139, 152, 0.12);
@@ -531,6 +517,21 @@
     height: 20px;
     background: var(--gh-border);
     margin-inline: 2px;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--gh-fg-default);
+    flex-shrink: 0;
+  }
+
+  .made-up {
     flex-shrink: 0;
   }
 
@@ -565,25 +566,16 @@
     flex-shrink: 0;
   }
 
-  .gh-search-group {
-    display: inline-flex;
-    align-items: stretch;
-    height: 32px;
-    border: 1px solid var(--gh-border);
-    border-radius: 6px;
-    background: var(--gh-canvas-subtle);
-    overflow: hidden;
-  }
-
   .gh-search-trigger {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    height: 100%;
+    height: 32px;
     padding: 0 10px;
     min-width: 220px;
-    border: 0;
-    background: transparent;
+    border: 1px solid var(--gh-border);
+    border-radius: 6px;
+    background: var(--gh-canvas-subtle);
     color: var(--gh-fg-muted);
     font-size: 13px;
     cursor: pointer;
@@ -599,25 +591,6 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-  }
-
-  .gh-cmd-palette-btn {
-    width: 32px;
-    height: 100%;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    border-left: 1px solid var(--gh-border);
-    background: transparent;
-    color: var(--gh-fg-muted);
-    cursor: pointer;
-  }
-
-  .gh-cmd-palette-btn:hover {
-    background: rgba(129, 139, 152, 0.12);
-    color: var(--gh-fg-default);
   }
 
   .gh-kbd {
@@ -669,46 +642,6 @@
     background: #59636e;
   }
 
-  .gh-repo-nav {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 16px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .gh-repo-nav-item {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 8px 11px;
-    font-size: 14px;
-    color: var(--gh-fg-default);
-    white-space: nowrap;
-  }
-
-  .gh-repo-nav-item > * {
-    position: relative;
-    z-index: 1;
-  }
-
-  .gh-repo-nav-item[data-active='true'] {
-    font-weight: 600;
-  }
-
-  .gh-repo-nav-item[data-active='true']::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: var(--gh-tab-underline);
-    border-radius: 2px;
-  }
-
   .gh-counter {
     display: inline-flex;
     align-items: center;
@@ -724,7 +657,7 @@
     line-height: 1;
   }
 
-  /* Sticky PR Utility Strip (Screenshot 1) */
+  /* Sticky PR Utility Strip */
   .gh-sticky-pr-strip {
     display: flex;
     align-items: center;
@@ -841,7 +774,7 @@
     }
   }
 
-  /* PR Hero Header (Screenshot 1: regular 400 weight 24px title + Open pill + branch chips) */
+  /* PR Hero Header */
   .gh-pr-hero {
     padding: 12px 0 6px;
     background: var(--gh-canvas);
@@ -1037,15 +970,6 @@
     font-weight: 500;
   }
 
-  .gh-btn-prove {
-    background: var(--gh-canvas);
-    color: var(--gh-fg-default);
-    font-weight: 600;
-    height: 30px;
-    padding: 0 12px;
-    font-size: 12.5px;
-  }
-
   .gh-btn-ghost {
     background: transparent;
     border-color: transparent;
@@ -1059,24 +983,7 @@
     color: var(--gh-fg-default);
   }
 
-  .gh-split-btn-group {
-    display: inline-flex;
-    align-items: stretch;
-  }
-
-  .gh-split-btn-main {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    border-right: 0;
-  }
-
-  .gh-split-btn-caret {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    padding-inline: 8px;
-  }
-
-  /* Sub-tab Strip (exact Screenshot 1: Overview | Commits 3 | Checks 10 | Files changed 8) */
+  /* Sub-tab Strip */
   .gh-subtabs-bar {
     background: var(--gh-canvas);
     min-height: 44px;
@@ -1377,7 +1284,7 @@
   }
 
   /* =========================================================================
-     Pane 1: prOverview (Exact Screenshots 1 & 2)
+     Pane 1: prOverview
      ========================================================================= */
   .merge-box-top {
     display: flex;
@@ -1530,31 +1437,6 @@
     gap: 5px;
   }
 
-  .pr-desc-hr {
-    border: 0;
-    border-top: 1px solid var(--gh-border-muted);
-    margin: 18px 0 14px;
-  }
-
-  .pr-prove-block {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .pr-prove-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-size: 12.5px;
-    color: var(--gh-fg-muted);
-  }
-
-  .pr-prove-subline {
-    font-size: 12px;
-  }
-
   .gh-inline-code {
     padding: 1px 5px;
     border-radius: 6px;
@@ -1577,31 +1459,8 @@
     text-decoration: underline;
   }
 
-  .gh-reaction-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-width: 28px;
-    height: 28px;
-    padding: 0 7px;
-    border-radius: 20px;
-    border: 1px solid var(--gh-border);
-    background: var(--gh-canvas-subtle);
-    color: var(--gh-fg-muted);
-    font-size: 12px;
-    cursor: pointer;
-  }
-
-  .gh-reaction-btn:hover,
-  .gh-reaction-btn[aria-pressed='true'] {
-    background: var(--gh-accent-subtle);
-    border-color: var(--gh-accent-line);
-    color: var(--gh-accent);
-  }
-
   /* =========================================================================
-     Pane 2: prMeta (Exact Screenshots 1 & 2 Right Sidebar)
+     Pane 2: prMeta
      ========================================================================= */
   .meta-section {
     padding-bottom: 14px;
@@ -1718,7 +1577,7 @@
   }
 
   /* =========================================================================
-     Pane 3: commentsFeed & Pane 6: thread (Exact Screenshot 2)
+     Pane 3: commentsFeed & Pane 6: thread
      ========================================================================= */
   .comments-toolbar {
     display: flex;
@@ -1920,7 +1779,7 @@
     gap: 8px;
   }
 
-  /* Commit timeline below composer (exact Screenshot 2 vertical rail) */
+  /* Commit timeline below composer */
   .gh-commit-timeline {
     position: relative;
     display: flex;
@@ -2059,7 +1918,7 @@
   }
 
   /* =========================================================================
-     Pane 4: fileTree (Exact Screenshot 5)
+     Pane 4: fileTree
      ========================================================================= */
   .filetree-top {
     padding: 10px 10px 8px;
@@ -2141,6 +2000,15 @@
     outline: none;
   }
 
+  .filetree-folder {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
   .filetree-dir-label {
     display: flex;
     align-items: center;
@@ -2156,10 +2024,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .filetree-nested-group {
-    position: relative;
   }
 
   .filetree-item {
@@ -2237,7 +2101,7 @@
   }
 
   /* =========================================================================
-     Pane 5: fileDiff + GitHub PrettyLights Syntax Highlighting (Screenshot 5)
+     Pane 5: fileDiff + GitHub PrettyLights Syntax Highlighting
      ========================================================================= */
   .diff-subheader {
     display: flex;
@@ -2617,7 +2481,7 @@
   }
 
   /* =========================================================================
-     Pane 7: checks (Exact Screenshot 4)
+     Pane 7: checks
      ========================================================================= */
   .checks-commit-bar {
     display: flex;
@@ -2862,7 +2726,7 @@
   }
 
   /* =========================================================================
-     Pane 8: commitList (Exact Screenshot 3)
+     Pane 8: commitList
      ========================================================================= */
   .commits-timeline-wrap {
     position: relative;
@@ -3016,16 +2880,9 @@
      Narrow screens: keep what a reviewer uses, drop the rest
      ========================================================================= */
   @media (max-width: 900px) {
-    .gh-global-right > .gh-square-btn,
-    .gh-global-divider,
     .gh-search-text,
-    .gh-cmd-palette-btn,
     .gh-strip-label,
     .gh-footer-hints {
-      display: none;
-    }
-
-    .gh-footer-shelf:not(:has(.jali-shelf)) {
       display: none;
     }
 
@@ -3053,7 +2910,6 @@
 
   /* One pane shows at a time here, so the layout controls have nothing to arrange */
   @media (max-width: 600px) {
-    .gh-repo-nav,
     .gh-layout-controls,
     .gh-subtab-icon,
     .gh-subtab .gh-counter,
@@ -3062,8 +2918,5 @@
       display: none;
     }
 
-    .gh-global-top {
-      padding-bottom: 8px;
-    }
   }
 }

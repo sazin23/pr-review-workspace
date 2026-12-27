@@ -145,7 +145,7 @@ function createInitialState(): WorkspaceSnapshot {
       annotations: c.annotations.map((a) => ({ ...a })),
     })),
     meta: {
-      reviewers: [],
+      reviewers: [PR_FIXTURE.viewer],
       assignees: [],
       labels: [],
       projects: [],
@@ -181,8 +181,8 @@ const lineComment = (thread: ReviewThread, body: string): LineComment => ({
   thread: { ...thread, replies: [] },
   reply: {
     id: newId("tr"),
-    author: PR_FIXTURE.author,
-    role: "Author",
+    author: PR_FIXTURE.viewer,
+    role: "Reviewer",
     createdAt: new Date().toISOString(),
     body,
   },
@@ -260,8 +260,8 @@ export const workspaceStore = {
     if (!trimmed) return;
     const comment: TimelineComment = {
       id: newId("c"),
-      author: PR_FIXTURE.author,
-      role: "Author",
+      author: PR_FIXTURE.viewer,
+      role: "Reviewer",
       createdAt: new Date().toISOString(),
       body: trimmed,
       mine: true,
@@ -339,12 +339,12 @@ export const workspaceStore = {
   },
 
   assignSelf() {
-    if (state.meta.assignees.includes(PR_FIXTURE.author)) return;
+    if (state.meta.assignees.includes(PR_FIXTURE.viewer)) return;
     state = {
       ...state,
       meta: {
         ...state.meta,
-        assignees: [...state.meta.assignees, PR_FIXTURE.author],
+        assignees: [...state.meta.assignees, PR_FIXTURE.viewer],
       },
     };
     emit();

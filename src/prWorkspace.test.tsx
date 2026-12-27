@@ -30,6 +30,8 @@ import { thread } from "./panes/thread";
 import { DEFAULT_PR, PR_FIXTURE } from "./data/prFixture";
 import { diffScrollKey, workspaceStore } from "./store/workspaceStore";
 import { lineThreadId, threadFromLineId } from "./utils/lineThread";
+import { parseDiff } from "./data/parseDiff";
+import { inTreeOrder, toTree } from "./utils/fileTree";
 import { when } from "./utils/time";
 
 /** The app's own instance, with its address and storage in memory. */
@@ -49,7 +51,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("GitHub PR Review Workspace (jali-layout)", () => {
+describe("the review workspace", () => {
   it("enforces canonical fileDiff identity keyed by path while allowing multiple distinct files side by side", () => {
     const { jali } = makeTestWorkspace();
     expect(jali.actions.preset("cross-file-compare")).toMatchObject({ ok: true });
@@ -317,7 +319,7 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     });
     const before = workspaceStore.getSnapshot().threads.length;
     render(<JaliRoot jali={jali} />);
-    expect(screen.getByText("EChart.tsx:5")).toBeDefined();
+    expect(screen.getByText("parseDelays.ts:5")).toBeDefined();
     expect(workspaceStore.getSnapshot().threads).toHaveLength(before);
 
     fireEvent.change(screen.getByLabelText("Reply to review thread"), {
@@ -339,7 +341,7 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
       jali.actions.select("files", fileDiff({ ...DEFAULT_PR, path: SECOND_FILE_PATH }));
       vi.advanceTimersByTime(200);
     });
-    expect(screen.getByLabelText("Split diff of AppointmentAnalyticsPage.tsx")).toBeDefined();
+    expect(screen.getByLabelText("Split diff of DepartureBoard.tsx")).toBeDefined();
     expect(screen.getAllByLabelText(/^Comment on line/).length).toBeGreaterThan(0);
     expect(screen.getAllByLabelText(/^Comment on deleted line/).length).toBeGreaterThan(0);
     jali.destroy();
@@ -350,15 +352,15 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     render(<JaliRoot jali={jali} />);
     const list = screen.getByLabelText("Changed files");
     const active = () => document.getElementById(list.getAttribute("aria-activedescendant")!);
-    expect(active()?.getAttribute("aria-label")).toBe("EChart.tsx, added, not viewed");
+    expect(active()?.getAttribute("aria-label")).toBe("parseDelays.ts, added, not viewed");
 
     // V marks the file and goes on to the next one not viewed; marking it unviewed stays put
     fireEvent.keyDown(list, { key: "v" });
-    expect(screen.getByLabelText("EChart.tsx, added, viewed")).toBeDefined();
-    expect(active()?.getAttribute("aria-label")).toBe("useResolvedCssColors.ts, added, not viewed");
+    expect(screen.getByLabelText("parseDelays.ts, added, viewed")).toBeDefined();
+    expect(active()?.getAttribute("aria-label")).toBe("useLiveDelays.ts, added, not viewed");
     fireEvent.keyDown(list, { key: "k" });
     fireEvent.keyDown(list, { key: "v" });
-    expect(active()?.getAttribute("aria-label")).toBe("EChart.tsx, added, not viewed");
+    expect(active()?.getAttribute("aria-label")).toBe("parseDelays.ts, added, not viewed");
     jali.destroy();
   });
 
@@ -370,19 +372,19 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
       jali.actions.select("files", fileDiff({ ...DEFAULT_PR, path }));
       vi.advanceTimersByTime(200);
     };
-    expect(threadId()).toBe("thread-echart-resize");
+    expect(threadId()).toBe("thread-unknown-delay");
     select(PR_FIXTURE.files[1]!.path);
-    expect(threadId()).toBe("thread-css-colors");
+    expect(threadId()).toBe("thread-late-answer");
     select("package.json");
     expect(threadId()).toBe("file:package.json");
 
     // A thread brings its file, and is still there on coming back to that file
     const { threads } = workspaceStore.getSnapshot();
-    expect(nextUnresolved(threads, "thread-echart-resize", 1)?.id).toBe("thread-css-colors");
-    expect(nextUnresolved(threads, "thread-css-colors", 1)?.id).toBe("thread-echart-resize");
-    goToThread(jali, "thread-active", threads.find((t) => t.id === "thread-progress-pct")!);
+    expect(nextUnresolved(threads, "thread-unknown-delay", 1)?.id).toBe("thread-late-answer");
+    expect(nextUnresolved(threads, "thread-late-answer", 1)?.id).toBe("thread-unknown-delay");
+    goToThread(jali, "thread-active", threads.find((t) => t.id === "thread-row-key")!);
     vi.advanceTimersByTime(200);
-    expect(threadId()).toBe("thread-progress-pct");
+    expect(threadId()).toBe("thread-row-key");
     expect(jali.model().pane("diff-primary")?.ref.params.path).toBe(SECOND_FILE_PATH);
   });
 
@@ -423,6 +425,47 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     expect(when("2026-12-25T09:00:00Z", now)).toBe("yesterday");
     expect(when("2026-12-26T11:59:30Z", now)).toBe("just now");
     expect(when("4 hours ago", now)).toBe("4 hours ago");
+  });
+
+  it("tells a story whose parts agree", () => {
+    const { files, commits, checks, threads, comments } = PR_FIXTURE;
+    const paths = files.map((f) => f.path);
+    expect(inTreeOrder(files)).toEqual(files);
+    // Every commit, check and thread points at something that is in the diff
+    expect(new Set(commits.flatMap((c) => c.files))).toEqual(new Set(paths));
+    const hasLine = (path: string, line: number) =>
+      files.find((f) => f.path === path)?.hunks.some((h) => h.lines.some((l) => l.newLine === line));
+    for (const at of [...threads, ...checks.flatMap((c) => c.annotations)]) {
+      expect(hasLine(at.path, at.line), `${at.path}:${at.line}`).toBe(true);
+    }
+    expect(threads.map((t) => t.codeContext[2])).toEqual([
+      "31      const minutes = Number(report.minutes);",
+      "21          const response = await fetch(`/api/terminals/${terminal}/delays`);",
+      "36              <DepartureRow key={sailing.id} sailing={sailing} delay={delays.get(sailing.id)} />",
+    ]);
+    for (const c of comments) if (c.threadId) expect(threads.map((t) => t.id)).toContain(c.threadId);
+    const passed = checks.filter((c) => c.conclusion === "success").length;
+    expect(commits.at(-1)!.checksSummary).toMatchObject({ passed, total: checks.length });
+  });
+
+  it("reads what git diff prints", () => {
+    const [added, changed] = parseDiff(
+      "diff --git a/x/new.ts b/x/new.ts\nnew file mode 100644\n--- /dev/null\n+++ b/x/new.ts\n@@ -0,0 +1 @@\n+one\ndiff --git a/y.md b/y.md\n--- a/y.md\n+++ b/y.md\n@@ -1,2 +1,2 @@\n same\n-old\n+new\n\\ No newline at end of file\n",
+    );
+    expect(added).toMatchObject({ path: "x/new.ts", dir: "x", status: "added", additions: 1 });
+    expect(changed).toMatchObject({ dir: "", status: "modified", additions: 1, deletions: 1 });
+    expect(changed!.hunks[0]!.lines).toEqual([
+      { type: "context", oldLine: 1, newLine: 1, content: "same" },
+      { type: "del", oldLine: 2, content: "old" },
+      { type: "add", newLine: 2, content: "new" },
+    ]);
+  });
+
+  it("joins folders that hold only a folder, and lists folders before files", () => {
+    const tree = toTree(PR_FIXTURE.files);
+    expect(tree.folders.map((f) => f.name)).toEqual(["src/board"]);
+    expect(tree.folders[0]!.folders.map((f) => f.name)).toEqual(["live"]);
+    expect(tree.files.map((f) => f.name)).toEqual(["package.json", "pnpm-lock.yaml"]);
   });
 
   it("says a thread was not found instead of showing another one", () => {

@@ -1,0 +1,245 @@
+diff --git a/package.json b/package.json
+index cf15e7c..260408a 100644
+--- a/package.json
++++ b/package.json
+@@ -11,6 +11,7 @@
+     "react-dom": "^19.1.0"
+   },
+   "devDependencies": {
++    "@testing-library/react": "^16.3.0",
+     "typescript": "^5.9.0",
+     "vite": "^7.1.0",
+     "vitest": "^3.2.0"
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 1ea4b0a..4e7ae2c 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -8,6 +8,9 @@ importers:
+         specifier: ^19.1.0
+         version: 19.1.0
+     devDependencies:
++      '@testing-library/react':
++        specifier: ^16.3.0
++        version: 16.3.0(react@19.1.0)
+       typescript:
+         specifier: ^5.9.0
+         version: 5.9.2
+diff --git a/src/board/DelayBadge.test.tsx b/src/board/DelayBadge.test.tsx
+new file mode 100644
+index 0000000..3b4d4de
+--- /dev/null
++++ b/src/board/DelayBadge.test.tsx
+@@ -0,0 +1,20 @@
++import { render, screen } from "@testing-library/react";
++import { describe, expect, it } from "vitest";
++import { DelayBadge } from "./DelayBadge";
++
++describe("DelayBadge", () => {
++  it("says a sailing is on time", () => {
++    render(<DelayBadge delay={{ status: "on-time", minutes: 0 }} />);
++    expect(screen.getByText("On time")).toBeDefined();
++  });
++
++  it("says how late a sailing is", () => {
++    render(<DelayBadge delay={{ status: "late", minutes: 12 }} />);
++    expect(screen.getByText("12 mins late")).toBeDefined();
++  });
++
++  it("falls back to the timetable when nothing is known", () => {
++    render(<DelayBadge />);
++    expect(screen.getByText("Scheduled")).toBeDefined();
++  });
++});
+diff --git a/src/board/DelayBadge.tsx b/src/board/DelayBadge.tsx
+new file mode 100644
+index 0000000..aa689be
+--- /dev/null
++++ b/src/board/DelayBadge.tsx
+@@ -0,0 +1,17 @@
++import type { Delay } from "./live/parseDelays";
++
++const LABELS = {
++  "on-time": () => "On time",
++  late: (minutes: number) => `${minutes} min late`,
++  cancelled: () => "Cancelled",
++};
++
++/** How a sailing is doing. Says it in words, so the colour is never the only sign. */
++export function DelayBadge({ delay }: { delay?: Delay }) {
++  if (!delay) return <span className="delay delay-unknown">Scheduled</span>;
++  return (
++    <span className={`delay delay-${delay.status}`} title={delay.reason}>
++      {LABELS[delay.status](delay.minutes)}
++    </span>
++  );
++}
+diff --git a/src/board/DepartureBoard.tsx b/src/board/DepartureBoard.tsx
+index 10926e0..1f5762c 100644
+--- a/src/board/DepartureBoard.tsx
++++ b/src/board/DepartureBoard.tsx
+@@ -1,6 +1,8 @@
+ import { useMemo } from "react";
+ import type { Sailing } from "../types";
+ import { DepartureRow } from "./DepartureRow";
++import { formatTime } from "./formatTime";
++import { useLiveDelays } from "./live/useLiveDelays";
+ 
+ interface DepartureBoardProps {
+   terminal: string;
+@@ -9,8 +11,9 @@ interface DepartureBoardProps {
+ 
+ const ROWS = 8;
+ 
+-/** The next sailings from a terminal, soonest first. */
++/** The next sailings from a terminal, soonest first, with live delays. */
+ export function DepartureBoard({ terminal, sailings }: DepartureBoardProps) {
++  const { delays, updatedAt, failed } = useLiveDelays(terminal);
+   const next = useMemo(
+     () => [...sailings].sort((a, b) => a.departsAt.localeCompare(b.departsAt)).slice(0, ROWS),
+     [sailings],
+@@ -25,15 +28,22 @@ export function DepartureBoard({ terminal, sailings }: DepartureBoardProps) {
+             <th>Time</th>
+             <th>To</th>
+             <th>Pier</th>
++            <th>Status</th>
+           </tr>
+         </thead>
+         <tbody>
+-          {next.map((sailing, index) => (
+-            <DepartureRow key={index} sailing={sailing} />
++          {next.map((sailing) => (
++            <DepartureRow key={sailing.id} sailing={sailing} delay={delays.get(sailing.id)} />
+           ))}
+         </tbody>
+       </table>
+-      <p className="board-note">Times may change. Listen for announcements.</p>
++      <p className="board-note" role="status">
++        {failed
++          ? "Live delays are not available. Times are from the timetable."
++          : updatedAt
++            ? `Delays updated at ${formatTime(updatedAt.toISOString())}`
++            : "Asking for delays…"}
++      </p>
+     </section>
+   );
+ }
+diff --git a/src/board/DepartureRow.tsx b/src/board/DepartureRow.tsx
+index 7603e14..8dc5db0 100644
+--- a/src/board/DepartureRow.tsx
++++ b/src/board/DepartureRow.tsx
+@@ -1,17 +1,24 @@
+ import type { Sailing } from "../types";
++import { DelayBadge } from "./DelayBadge";
+ import { formatTime } from "./formatTime";
++import type { Delay } from "./live/parseDelays";
+ 
+ interface DepartureRowProps {
+   sailing: Sailing;
++  /** Undefined when the harbour office has said nothing about it */
++  delay?: Delay;
+ }
+ 
+-/** One sailing on the board: when it leaves, where to, and from which pier. */
+-export function DepartureRow({ sailing }: DepartureRowProps) {
++/** One sailing on the board: when it leaves, where to, from which pier, and how it is doing. */
++export function DepartureRow({ sailing, delay }: DepartureRowProps) {
+   return (
+-    <tr className="departure">
++    <tr className="departure" data-status={delay?.status}>
+       <td className="departure-time">{formatTime(sailing.departsAt)}</td>
+       <td className="departure-destination">{sailing.destination}</td>
+       <td className="departure-pier">Pier {sailing.pier}</td>
++      <td className="departure-delay">
++        <DelayBadge delay={delay} />
++      </td>
+     </tr>
+   );
+ }
+diff --git a/src/board/live/parseDelays.ts b/src/board/live/parseDelays.ts
+new file mode 100644
+index 0000000..c0fd3c1
+--- /dev/null
++++ b/src/board/live/parseDelays.ts
+@@ -0,0 +1,39 @@
++import type { SailingId } from "../../types";
++
++/** What the harbour office sends for each sailing. */
++export interface DelayReport {
++  sailing: SailingId;
++  minutes: number | null;
++  reason?: string;
++  reportedAt: string;
++}
++
++export type DelayStatus = "on-time" | "late" | "cancelled";
++
++export interface Delay {
++  status: DelayStatus;
++  minutes: number;
++  reason?: string;
++}
++
++/** Reports older than this say nothing about the sailing any more. */
++const STALE_AFTER_MS = 15 * 60 * 1000;
++
++/** Turns the raw feed into one delay for each sailing, newest report first. */
++export function parseDelays(reports: DelayReport[], now = Date.now()): Map<SailingId, Delay> {
++  const delays = new Map<SailingId, Delay>();
++  const fresh = reports
++    .filter((report) => now - Date.parse(report.reportedAt) < STALE_AFTER_MS)
++    .sort((a, b) => b.reportedAt.localeCompare(a.reportedAt));
++
++  for (const report of fresh) {
++    if (delays.has(report.sailing)) continue;
++    const minutes = Number(report.minutes);
++    delays.set(report.sailing, {
++      status: minutes < 0 ? "cancelled" : minutes >= 2 ? "late" : "on-time",
++      minutes: Math.max(0, minutes),
++      reason: report.reason,
++    });
++  }
++  return delays;
++}
+diff --git a/src/board/live/useLiveDelays.ts b/src/board/live/useLiveDelays.ts
+new file mode 100644
+index 0000000..dd30383
+--- /dev/null
++++ b/src/board/live/useLiveDelays.ts
+@@ -0,0 +1,37 @@
++import { useEffect, useState } from "react";
++import type { SailingId } from "../../types";
++import { parseDelays, type Delay, type DelayReport } from "./parseDelays";
++
++const POLL_MS = 30_000;
++
++interface LiveDelays {
++  delays: Map<SailingId, Delay>;
++  /** When the harbour office last answered. Undefined until it does. */
++  updatedAt?: Date;
++  failed: boolean;
++}
++
++/** Asks for delays every 30 seconds while the board is on screen. */
++export function useLiveDelays(terminal: string): LiveDelays {
++  const [state, setState] = useState<LiveDelays>({ delays: new Map(), failed: false });
++
++  useEffect(() => {
++    const load = async () => {
++      try {
++        const response = await fetch(`/api/terminals/${terminal}/delays`);
++        if (!response.ok) throw new Error(`Delays answered ${response.status}`);
++        const reports = (await response.json()) as DelayReport[];
++        setState({ delays: parseDelays(reports), updatedAt: new Date(), failed: false });
++      } catch {
++        // Keep the last delays: old news beats an empty board
++        setState((last) => ({ ...last, failed: true }));
++      }
++    };
++
++    void load();
++    const timer = setInterval(load, POLL_MS);
++    return () => clearInterval(timer);
++  }, [terminal]);
++
++  return state;
++}
