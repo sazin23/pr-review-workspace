@@ -9,6 +9,14 @@
   .jali-tab-indicator {
     background: var(--tab);
   }
+  /* Where a dragged pane or tab will go: green like the focused pane's edge, not the accent of links */
+  .jali-drop-indicator,
+  .jali-drop-label,
+  .jali-tab-item[data-drop] {
+    --jali-accent: var(--good-fill);
+    --jali-on-accent: #fff;
+    --jali-drop: color-mix(in srgb, var(--good-fill) 16%, transparent);
+  }
   /* The width a pane's content has, for its own container queries */
   .jali-pane-content {
     container: pane / inline-size;
