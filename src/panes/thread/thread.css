@@ -1,0 +1,43 @@
+@layer app {
+  .excerpt {
+    padding: 6px 0;
+  }
+  .excerpt-line {
+    display: flex;
+    gap: 1.5ch;
+    padding-inline: 10px;
+  }
+  .excerpt-line[data-here] {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  .excerpt-number {
+    flex: none;
+    min-width: 2ch;
+    color: var(--ink-soft);
+    text-align: end;
+    user-select: none;
+  }
+  .excerpt-code {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .next {
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface-soft);
+  }
+  .all-threads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .all-threads h3 {
+    width: 100%;
+    margin: 0;
+  }
+}

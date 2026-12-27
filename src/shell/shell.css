@@ -1,0 +1,305 @@
+@layer app {
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .bars {
+    flex: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .top-bar,
+  .pr-bar,
+  .branches {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .top-bar {
+    background: var(--surface-soft);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: var(--type-title);
+    font-weight: 600;
+  }
+  .project {
+    flex: 1;
+    min-width: 0;
+    margin-inline-start: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .search {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink-soft);
+  }
+  .search kbd {
+    margin-inline-start: 24px;
+  }
+
+  .state {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 14px;
+    background: var(--good-fill);
+    color: #fff;
+    font-size: var(--type-small);
+    font-weight: 600;
+  }
+  .state[data-merged] {
+    background: var(--merged);
+  }
+  .pr-bar h1 {
+    min-width: 0;
+    margin: 0;
+    font-size: var(--type-reading);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pr-bar .popover-around {
+    margin-inline-start: auto;
+  }
+  .branches {
+    flex-wrap: wrap;
+    color: var(--ink-soft);
+  }
+  .branches strong {
+    color: var(--ink);
+  }
+  .branch {
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .waiting {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .waiting button {
+    display: grid;
+    width: 100%;
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: none;
+    text-align: start;
+  }
+  .waiting button:hover {
+    background: var(--hover);
+  }
+  .waiting .mono {
+    color: var(--accent);
+  }
+  .waiting-words {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .verdict {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    cursor: pointer;
+  }
+  .verdict > span {
+    display: grid;
+  }
+  .verdict input {
+    margin: 0;
+    translate: 0 1px;
+    accent-color: var(--accent-fill);
+  }
+
+  .layout-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--ink-soft);
+    font-size: var(--type-reading);
+    white-space: nowrap;
+  }
+  .tab:hover,
+  .tab[aria-current] {
+    color: var(--ink);
+  }
+  .tab[aria-current] {
+    font-weight: 600;
+  }
+  .tab[aria-current]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--tab);
+  }
+
+  .stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    padding-inline: 14px;
+    overflow: hidden;
+  }
+  .stage[data-dragging] {
+    cursor: col-resize;
+    user-select: none;
+  }
+  .stage-frame {
+    position: relative;
+    display: flex;
+    width: min(100%, var(--page));
+  }
+  .stage-frame > .jali-layout {
+    flex: 1;
+    min-width: 0;
+  }
+  .edge {
+    position: absolute;
+    z-index: 15;
+    inset-block: 6px;
+    width: 12px;
+    border-radius: 6px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .edge[data-side="left"] {
+    left: -10px;
+  }
+  .edge[data-side="right"] {
+    right: -10px;
+  }
+  .edge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 4px;
+    height: 48px;
+    margin: auto;
+    border-radius: 2px;
+  }
+  .edge:hover::after,
+  .edge:focus-visible::after {
+    background: var(--line-strong);
+  }
+  .edge[data-dragging]::after {
+    background: var(--good-fill);
+  }
+  .stage-width {
+    position: absolute;
+    z-index: 30;
+    inset-block-start: 12px;
+    inset-inline: 0;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--surface);
+    pointer-events: none;
+  }
+
+  .status-line {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 28px;
+    padding: 3px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--ink-soft);
+    font-size: var(--type-small);
+  }
+
+  /* A narrow window: the bars keep what a reviewer uses */
+  @media (max-width: 900px) {
+    .wide-only {
+      display: none;
+    }
+    .search {
+      width: 30px;
+      padding: 0;
+      justify-content: center;
+    }
+    /* Out of sight, but still the button's name */
+    .search-name {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .layout-bar {
+      flex-wrap: wrap;
+      gap: 0;
+    }
+    .layout-tools {
+      padding-block: 4px;
+    }
+  }
+  /* A phone shows one pane at a time, so there is nothing to lay out and no edge to drag */
+  @media (max-width: 600px) {
+    .top-bar,
+    .pr-bar,
+    .branches {
+      padding-inline: 12px;
+    }
+    .layout-bar {
+      padding-inline: 6px;
+    }
+    .tab {
+      font-size: var(--type-body);
+      padding-inline: 7px;
+    }
+    .layout-tools,
+    .edge {
+      display: none;
+    }
+    .stage {
+      padding-inline: 0;
+    }
+    .popover {
+      position: fixed;
+      inset-block-start: 100px;
+      inset-inline: 12px;
+      width: auto;
+    }
+  }
+}

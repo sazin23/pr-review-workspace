@@ -1,0 +1,105 @@
+@layer app {
+  .checks {
+    display: grid;
+    grid-template-columns: minmax(200px, 270px) minmax(0, 1fr);
+    height: 100%;
+  }
+  .check-list,
+  .check-open {
+    min-height: 0;
+    overflow: auto;
+  }
+  .check-list {
+    border-inline-end: 1px solid var(--line);
+  }
+  .check-list h3 {
+    margin: 0;
+    padding: 12px 14px 5px;
+    color: var(--ink-soft);
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 32px;
+    padding: 5px 14px;
+    border: 0;
+    background: none;
+    text-align: start;
+  }
+  .check:hover {
+    background: var(--surface-soft);
+  }
+  .check[aria-current] {
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+  .check-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .check-open {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    padding: 16px;
+    background: var(--surface-soft);
+  }
+  .check-back {
+    justify-self: start;
+    display: none;
+  }
+  .check-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+  .check-head > div {
+    flex: 1 1 130px;
+  }
+  .check-head h3,
+  .check-head p,
+  .check-note p {
+    margin: 0;
+  }
+  .log-line {
+    display: flex;
+    gap: 2ch;
+    overflow-wrap: anywhere;
+  }
+  .log-time {
+    flex: none;
+    width: 8ch;
+    color: var(--ink-soft);
+  }
+  .check-note {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--bad-fill);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+  @container pane (max-width: 560px) {
+    .checks {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .check-list {
+      border-inline-end: 0;
+    }
+    .checks[data-view="list"] .check-open,
+    .checks[data-view="check"] .check-list {
+      display: none;
+    }
+    .check-back {
+      display: inline-flex;
+    }
+  }
+}

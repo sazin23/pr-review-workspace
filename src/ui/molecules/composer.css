@@ -1,0 +1,53 @@
+@layer app {
+  .composer {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .composer:focus-within {
+    border-color: var(--accent);
+  }
+  .composer-bar,
+  .composer-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+    padding: 7px 8px;
+    background: var(--surface-soft);
+  }
+  .composer-bar {
+    border-bottom: 1px solid var(--line);
+  }
+  .composer-foot {
+    border-top: 1px solid var(--line);
+  }
+  .composer-marks {
+    display: flex;
+    gap: 2px;
+  }
+  .composer textarea,
+  .composer-preview {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    line-height: var(--lead-text);
+    resize: none;
+  }
+  .composer[data-open] textarea,
+  .composer-preview {
+    min-height: 84px;
+    resize: vertical;
+  }
+  .composer-preview {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}

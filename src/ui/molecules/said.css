@@ -1,0 +1,37 @@
+@layer app {
+  .said {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .said[data-pending] {
+    border-color: var(--warn);
+  }
+  .said[data-pending] .chip {
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+  .said-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 7px 12px;
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--line);
+  }
+  .said-head .chip {
+    margin-inline-end: auto;
+  }
+  .said-when {
+    color: var(--ink-soft);
+    font-size: var(--type-small);
+  }
+  .said-body {
+    margin: 0;
+    padding: 11px 13px;
+    line-height: var(--lead-text);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}

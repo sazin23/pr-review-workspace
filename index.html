@@ -1,13 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
   <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Margin · Show live delays on the departure board</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="A place to review pull requests, built with Jali: files, diffs, threads, checks and comments side by side, in panes that fit the screen. The pull request is made up."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Margin · a Jali example</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <!-- The layer order, before any stylesheet: the page (base) below Jali's styles (jali), the app's (app) above. -->
+    <style>
+      @layer base, jali, app;
+    </style>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

@@ -1,0 +1,12 @@
+@layer app {
+  @media (prefers-reduced-motion: no-preference) {
+    .turning {
+      animation: turn 900ms linear infinite;
+    }
+  }
+  @keyframes turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+}

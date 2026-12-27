@@ -1,0 +1,269 @@
+/* What every pane and bar shares: text, buttons, fields, and the way a pane lays out its content. */
+@layer app {
+  h1,
+  h2,
+  h3 {
+    font-size: var(--type-body);
+    font-weight: 600;
+    line-height: var(--lead-tight);
+  }
+  h2 {
+    margin: 0;
+    font-size: var(--type-reading);
+  }
+  strong {
+    font-weight: 600;
+  }
+  .mono,
+  code,
+  kbd,
+  pre {
+    font-family: var(--face-mono);
+    font-size: var(--type-small);
+  }
+  code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--hover);
+  }
+  .soft {
+    color: var(--ink-soft);
+    font-size: var(--type-small);
+    font-weight: 400;
+  }
+  .empty {
+    margin: 0;
+    padding: 12px;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+  .tone-good {
+    color: var(--good);
+  }
+  .tone-bad {
+    color: var(--bad);
+  }
+  .tone-warn {
+    color: var(--warn);
+  }
+  .tone-muted {
+    color: var(--ink-soft);
+  }
+  .tone-folder {
+    color: var(--folder);
+  }
+  svg {
+    flex: none;
+  }
+
+  .pane-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 16px 18px;
+  }
+  .pane-scroll {
+    height: 100%;
+    overflow: auto;
+  }
+  .pane-body > * {
+    flex: none;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .spread {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+  }
+  .spread > h3 {
+    margin: 0;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 3px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface-control);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    background: linear-gradient(var(--hover), var(--hover)), var(--surface-control);
+  }
+  .btn:disabled {
+    opacity: 0.55;
+  }
+  .btn-sm {
+    min-height: 28px;
+    padding: 2px 10px;
+    font-size: var(--type-small);
+  }
+  .btn-primary {
+    border-color: transparent;
+    background: var(--good-fill);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--good-fill-hover);
+  }
+  .icon-btn {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--ink-soft);
+  }
+  .icon-btn:hover:not(:disabled) {
+    background: var(--hover);
+    color: var(--ink);
+  }
+  .icon-btn:disabled {
+    opacity: 0.4;
+  }
+  .link-btn {
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-size: var(--type-small);
+  }
+  .link-btn:hover {
+    text-decoration: underline;
+  }
+  .file-chip,
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: none;
+    color: var(--ink-soft);
+  }
+  .chip {
+    padding: 0 8px;
+    font-size: var(--type-caption);
+  }
+  .file-chip {
+    min-height: 24px;
+    max-width: 100%;
+    padding: 1px 9px;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .file-chip:hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+  .file-chip[aria-current] {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface-soft);
+  }
+  .segmented button {
+    min-height: 24px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--ink-soft);
+    font-size: var(--type-small);
+    font-weight: 500;
+  }
+  .segmented button:hover {
+    color: var(--ink);
+  }
+  .segmented [aria-pressed="true"] {
+    background: light-dark(#ffffff, #3d444d);
+    box-shadow: 0 0 0 1px var(--line);
+    color: var(--ink);
+  }
+  .counter {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--hover);
+    font-size: var(--type-caption);
+    font-weight: 500;
+    text-align: center;
+  }
+  .btn-primary .counter {
+    background: rgb(0 0 0 / 0.25);
+  }
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 72px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    resize: vertical;
+  }
+  .code-box {
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface-soft);
+    line-height: var(--lead-text);
+  }
+  .check-open .code-box {
+    background: var(--surface);
+  }
+  :is(button, select, textarea, summary, pre, .edge, input[type="radio"], input[type="checkbox"]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .popover-around {
+    position: relative;
+  }
+  .popover {
+    position: absolute;
+    z-index: 80;
+    inset-block-start: calc(100% + 6px);
+    inset-inline-end: 0;
+    display: grid;
+    gap: 10px;
+    width: 340px;
+    max-height: calc(100dvh - 120px);
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--jali-surface-raised);
+    box-shadow: 0 8px 24px rgb(31 35 40 / 0.18);
+    overflow: auto;
+  }
+}

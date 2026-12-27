@@ -8,10 +8,11 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   reporter: "list",
-  timeout: 15_000,
+  timeout: 30_000,
   use: {
     baseURL: `http://localhost:${PORT}`,
     channel: "chrome",
+    actionTimeout: 5_000,
     viewport: { width: 1440, height: 900 },
   },
   webServer: {

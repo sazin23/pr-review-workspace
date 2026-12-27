@@ -1,0 +1,23 @@
+@layer app {
+  .counts {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: var(--type-caption);
+    font-weight: 600;
+  }
+  .counts-squares {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .counts-squares > span {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--good-fill);
+  }
+  .counts-squares > [data-kind="del"] {
+    background: var(--bad-fill);
+  }
+}

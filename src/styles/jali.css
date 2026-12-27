@@ -1,0 +1,46 @@
+/* Jali's parts, where its tokens don't reach. */
+@layer app {
+  .jali-pane-header {
+    background: var(--surface-soft);
+  }
+  .jali-pane-title {
+    font-weight: 600;
+  }
+  .jali-tab-indicator {
+    background: var(--tab);
+  }
+  /* Where a dragged pane or tab will go: green like the focused pane's edge, not the accent of links */
+  .jali-drop-indicator,
+  .jali-drop-label,
+  .jali-tab-item[data-drop] {
+    --jali-accent: var(--good-fill);
+    --jali-on-accent: #fff;
+    --jali-drop: color-mix(in srgb, var(--good-fill) 16%, transparent);
+  }
+  /* The width a pane's content has, for its own container queries */
+  .jali-pane-content {
+    container: pane / inline-size;
+  }
+
+  /* Drop patch (workspace/drop-patch.ts), temporary: the script plays the slide, so panes that only changed order
+     don't fade in as if they were new. */
+  .jali-layout[data-drop-patch] .jali-pane {
+    transition: none;
+  }
+
+  /* Notifications: clear of the status line, and in with a short fade */
+  .jali-toasts {
+    margin-block-end: 28px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .jali-toast,
+    .popover {
+      animation: appear 120ms ease-out;
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+}

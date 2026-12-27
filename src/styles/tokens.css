@@ -1,0 +1,92 @@
+/* Margin's look, once. light-dark() picks a side by the color-scheme, which follows Jali's theme on <html>. */
+@layer app {
+  :root {
+    color-scheme: light dark;
+
+    /* The type scale: every size and leading in the stylesheets is one of these, named for what the text is for */
+    --type-caption: 11px;
+    --type-small: 12px;
+    --type-body: 13px;
+    --type-reading: 14px;
+    --type-title: 16px;
+    --lead-tight: 1.3;
+    --lead-text: 1.5;
+    --lead-code: 20px;
+    --face: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+    --face-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+    --surface: light-dark(#ffffff, #0d1117);
+    --surface-soft: light-dark(#f6f8fa, #151b23);
+    --surface-control: light-dark(#f6f8fa, #212830);
+    --track: light-dark(#e2e7ec, #2f3742);
+    --hover: rgb(129 139 152 / 0.14);
+    --line: light-dark(#d1d9e0, #3d444d);
+    --line-soft: light-dark(#e2e7ec, #2a313c);
+    --line-strong: light-dark(#818b98, #656c76);
+    --ink: light-dark(#1f2328, #f0f6fc);
+    --ink-soft: light-dark(#59636e, #9198a1);
+    --person: light-dark(#59636e, #57606a);
+
+    --accent: light-dark(#0969da, #4493f8);
+    --accent-fill: light-dark(#0969da, #1f6feb);
+    --accent-soft: light-dark(#ddf4ff, #121d2f);
+    --accent-line: light-dark(rgb(9 105 218 / 0.35), rgb(56 139 253 / 0.4));
+    --good: light-dark(#1a7f37, #3fb950);
+    --good-fill: light-dark(#1f883d, #238636);
+    --good-fill-hover: light-dark(#1c8139, #1f7a31);
+    --bad: light-dark(#d1242f, #f85149);
+    --bad-fill: light-dark(#cf222e, #da3633);
+    --warn: light-dark(#9a6700, #d29922);
+    --merged: light-dark(#8250df, #8957e5);
+    --folder: light-dark(#54aeff, #9198a1);
+    --tab: light-dark(#fd8c73, #f78166);
+
+    --added: light-dark(#dafbe1, #12261e);
+    --added-strong: light-dark(#aceebb, #1c4428);
+    --removed: light-dark(#ffebe9, #25171c);
+    --removed-strong: light-dark(#ffcecb, #542426);
+    --code-keyword: light-dark(#cf222e, #ff7b72);
+    --code-string: light-dark(#0a3069, #a5d6ff);
+    --code-constant: light-dark(#0550ae, #79c0ff);
+    --code-call: light-dark(#8250df, #d2a8ff);
+    --code-tag: light-dark(#116329, #7ee787);
+    --code-type: light-dark(#953800, #ffa657);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  /* Jali in the same look */
+  :root {
+    --jali-font: var(--face);
+    --jali-font-mono: var(--face-mono);
+    --jali-text-xs: var(--type-caption);
+    --jali-text-sm: var(--type-small);
+    --jali-text-md: var(--type-body);
+    --jali-text-lg: var(--type-reading);
+    --jali-canvas: var(--surface);
+    --jali-surface: var(--surface);
+    --jali-surface-raised: light-dark(#ffffff, #151b23);
+    --jali-border: var(--line);
+    --jali-border-strong: var(--line-strong);
+    --jali-control: var(--line-strong);
+    --jali-hover: var(--hover);
+    --jali-text: var(--ink);
+    --jali-text-muted: var(--ink-soft);
+    --jali-text-subtle: var(--ink-soft);
+    --jali-text-faint: var(--line-strong);
+    --jali-accent: var(--accent);
+    --jali-accent-soft: var(--accent-soft);
+    --jali-on-accent: light-dark(#ffffff, #0d1117);
+    --jali-failed: var(--bad);
+    --jali-blocked: var(--warn);
+    --jali-radius: 6px;
+    --jali-radius-control: 6px;
+    --jali-radius-chip: 6px;
+    --jali-pane-border-focused: var(--good-fill);
+    --jali-pane-shadow-focused: none;
+  }
+}

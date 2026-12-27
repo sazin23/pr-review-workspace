@@ -1,0 +1,23 @@
+@layer app {
+  .code-comment {
+    color: var(--ink-soft);
+  }
+  .code-keyword {
+    color: var(--code-keyword);
+  }
+  .code-string {
+    color: var(--code-string);
+  }
+  .code-constant {
+    color: var(--code-constant);
+  }
+  .code-call {
+    color: var(--code-call);
+  }
+  .code-tag {
+    color: var(--code-tag);
+  }
+  .code-type {
+    color: var(--code-type);
+  }
+}
