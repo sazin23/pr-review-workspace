@@ -30,6 +30,8 @@ test("comments wait for the review, through a reload, and post together", async 
   await expect(page.getByRole("button", { name: "Review submitted" })).toBeVisible();
   await expect(thread.getByText("Pending", { exact: true })).toHaveCount(0);
   await expect(thread).toContainText("Please guard this");
+  // The demo writes code in backticks; the reader sees code
+  await expect(thread.locator("code").first()).toHaveText("chart.resize()");
 });
 
 test("an empty review can't be sent, and discarding asks twice", async ({ page }) => {

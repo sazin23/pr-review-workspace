@@ -27,6 +27,7 @@ import {
   threadIdForFile,
 } from "../layout/reviewFlow";
 import { fileOfThreadId, threadFromLineId } from "../utils/lineThread";
+import { RichText } from "../components/RichText";
 import { when } from "../utils/time";
 
 export const threadParams = {
@@ -283,7 +284,7 @@ function ThreadPane({ params, node }: PaneProps<typeof threadParams>) {
                 </span>
                 <span>{when(reply.createdAt)}</span>
               </div>
-              <div className="timeline-item-body">{reply.body}</div>
+              <div className="timeline-item-body"><RichText>{reply.body}</RichText></div>
             </div>
           ))
         )}
@@ -307,7 +308,7 @@ function ThreadPane({ params, node }: PaneProps<typeof threadParams>) {
                 <TrashIcon size={13} />
               </button>
             </div>
-            <div className="timeline-item-body">{reply.body}</div>
+            <div className="timeline-item-body"><RichText>{reply.body}</RichText></div>
           </div>
         ))}
       </div>
@@ -346,7 +347,7 @@ function ThreadPane({ params, node }: PaneProps<typeof threadParams>) {
           />
         ) : (
           <div className="composer-preview">
-            {draft.trim() || "Nothing to preview"}
+            {draft.trim() ? <RichText>{draft}</RichText> : "Nothing to preview"}
           </div>
         )}
         <div className="composer-footer">

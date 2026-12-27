@@ -34,6 +34,7 @@ import {
   workspaceStore,
 } from "../store/workspaceStore";
 import { showIn } from "../layout/paneActions";
+import { RichText } from "../components/RichText";
 import { when } from "../utils/time";
 import { commitList } from "./commitList";
 import { thread } from "./thread";
@@ -274,7 +275,7 @@ function CommentsFeedPane({ params, node }: PaneProps<typeof commentsFeedParams>
               />
             ) : (
               <div className="composer-preview-inner">
-                {draft.trim() || "Nothing to preview"}
+                {draft.trim() ? <RichText>{draft}</RichText> : "Nothing to preview"}
               </div>
             )}
             <div className="composer-attach-hint">
@@ -391,7 +392,7 @@ function CommentsFeedPane({ params, node }: PaneProps<typeof commentsFeedParams>
                 </button>
               )}
             </div>
-            <div className="timeline-item-body">{item.body}</div>
+            <div className="timeline-item-body"><RichText>{item.body}</RichText></div>
           </article>
         ))}
 
