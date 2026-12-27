@@ -1,5 +1,6 @@
 /** Colours for code, without a library. */
 import type { ReactNode } from "react";
+import "./highlight.css";
 
 const TS_KEYWORDS = new Set([
   "import",

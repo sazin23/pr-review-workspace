@@ -32,13 +32,18 @@
   .composer-preview {
     display: block;
     width: 100%;
-    min-height: 84px;
+    min-height: 40px;
     margin: 0;
     padding: 10px 12px;
     border: 0;
     outline: none;
     background: transparent;
     line-height: var(--lead-text);
+    resize: none;
+  }
+  .composer[data-open] textarea,
+  .composer-preview {
+    min-height: 84px;
     resize: vertical;
   }
   .composer-preview {

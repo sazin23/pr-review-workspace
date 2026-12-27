@@ -14,12 +14,15 @@ function Choices({
   options,
   chosen,
   onToggle,
+  status,
   children,
 }: {
   name: string;
   options: string[];
   chosen: string[];
   onToggle(option: string): void;
+  /** A word on one that is chosen */
+  status?(option: string): ReactNode;
   children?(option: string): ReactNode;
 }) {
   return (
@@ -36,11 +39,22 @@ function Choices({
           >
             {children?.(option)}
             {option}
+            {chosen.includes(option) ? status?.(option) : null}
           </button>
         ))}
       </div>
     </section>
   );
+}
+
+/** Where a reviewer stands. Only you act in this story, so the others are still waited for. */
+function Stands({ name }: { name: string }) {
+  const verdict = useReview((r) => r.verdict);
+  const reviewed = useReview((r) => r.reviewed);
+  const yours = name === PR.viewer;
+  if (yours && verdict === "approve") return <span className="stands tone-good">approved</span>;
+  if (yours && verdict === "request-changes") return <span className="stands tone-bad">asked for changes</span>;
+  return <span className="stands">{yours && reviewed ? "commented" : "to review"}</span>;
 }
 
 function Details() {
@@ -60,7 +74,7 @@ function Details() {
 
   return (
     <div className="pane-body details">
-      <Choices name="Reviewers" options={others} chosen={reviewers} onToggle={act.toggleReviewer}>
+      <Choices name="Reviewers" options={others} chosen={reviewers} onToggle={act.toggleReviewer} status={(name) => <Stands name={name} />}>
         {face}
       </Choices>
       <Choices name="Assigned to" options={PR.people} chosen={assignees} onToggle={act.toggleAssignee}>

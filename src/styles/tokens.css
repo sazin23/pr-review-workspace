@@ -33,7 +33,7 @@
     --accent-line: light-dark(rgb(9 105 218 / 0.35), rgb(56 139 253 / 0.4));
     --good: light-dark(#1a7f37, #3fb950);
     --good-fill: light-dark(#1f883d, #238636);
-    --good-fill-hover: light-dark(#1c8139, #29903b);
+    --good-fill-hover: light-dark(#1c8139, #1f7a31);
     --bad: light-dark(#d1242f, #f85149);
     --bad-fill: light-dark(#cf222e, #da3633);
     --warn: light-dark(#9a6700, #d29922);

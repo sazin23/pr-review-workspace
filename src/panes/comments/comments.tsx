@@ -3,6 +3,7 @@ import { keyHint } from "jali-layout";
 import { definePane, useCommands, useJali, usePaneState, useUnsaved } from "jali-layout/react";
 import { PR } from "../../review/pull-request";
 import type { Comment } from "../../review/types";
+import { useDraft } from "../../state/use-draft";
 import { act, useReview } from "../../state/work";
 import { Composer } from "../../ui/molecules/composer";
 import { Said } from "../../ui/molecules/said";
@@ -31,7 +32,7 @@ function Comments() {
   // Pane state, not params: a changed param is another object to Jali, which would ask about the draft
   const [filter, setFilter] = usePaneState<Filter>("filter", "all");
   const [oldestFirst, setOldestFirst] = usePaneState("oldest-first", false);
-  const [draft, setDraft] = usePaneState("draft", "");
+  const [draft, setDraft] = useDraft();
   const comments = useReview((r) => r.comments);
   const written = draft.trim().length > 0;
   useUnsaved(written && "a comment you haven't sent");

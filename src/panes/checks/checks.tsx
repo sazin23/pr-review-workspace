@@ -15,12 +15,12 @@ import {
 } from "jali-layout/react";
 import { fileName } from "../../review/places";
 import type { Annotation, Check } from "../../review/types";
-import { act, failing, useReview } from "../../state/work";
+import { act, standing, useReview } from "../../state/work";
 import { look } from "../../state/view";
 import { OutcomeIcon } from "../../ui/atoms/outcome-icon";
 import { paneIcons } from "../../workspace/icons";
-import { goTo, PANE, rerunFailed, selectFile } from "../../workspace/moves";
-import { checksRef, diffRef, KIND } from "../../workspace/refs";
+import { goToFile, rerunFailed } from "../../workspace/moves";
+import { checksRef, KIND } from "../../workspace/refs";
 import "./checks.css";
 
 function Note({ note, onOpen }: { note: Annotation; onOpen(): void }) {
@@ -35,27 +35,50 @@ function Note({ note, onOpen }: { note: Annotation; onOpen(): void }) {
   );
 }
 
-function OpenCheck({ check, onNote }: { check: Check; onNote(note: Annotation): void }) {
+/** One line of a log. Its time stays on the left when the words wrap. */
+function LogLine({ children }: { children: string }) {
+  const [, time = "", words = children] = /^(\d\d:\d\d:\d\d) +(.*)$/.exec(children) ?? [];
+  return (
+    <div className="log-line">
+      <span className="log-time">{time}</span>
+      <span>{words}</span>
+    </div>
+  );
+}
+
+function OpenCheck({
+  check,
+  onNote,
+  onRerun,
+}: {
+  check: Check;
+  onNote(note: Annotation): void;
+  onRerun(): void;
+}) {
   const { annotation } = check;
+  const running = check.outcome === "running";
   return (
     <>
       <div className="check-head">
         <OutcomeIcon outcome={check.outcome} size={18} />
         <div>
           <h3>{check.name}</h3>
-          <p className="soft">
+          <p className="soft" role="status">
             {check.required ? "Required" : "Not required"} · {check.duration}
           </p>
         </div>
-        <button type="button" className="btn btn-sm" onClick={() => act.rerun([check.id])}>
+        <button type="button" className="btn btn-sm" disabled={running} onClick={onRerun}>
           <SyncIcon size={12} />
-          Run again
+          {running ? "Running…" : "Run again"}
         </button>
       </div>
       {annotation ? <Note note={annotation} onOpen={() => onNote(annotation)} /> : null}
-      <pre className="code-box" tabIndex={0} role="region" aria-label={`Log of ${check.name}`}>
-        {check.logs.join("\n")}
-      </pre>
+      <div className="code-box mono" role="group" aria-label={`Log of ${check.name}`}>
+        {check.logs.map((line, i) => (
+          <LogLine key={i}>{line}</LogLine>
+        ))}
+        {running ? <LogLine>Running again…</LogLine> : null}
+      </div>
     </>
   );
 }
@@ -65,17 +88,22 @@ const params = { open: optional(String) };
 function Checks({ params: { open }, node, openHere }: PaneProps<typeof params>) {
   const jali = useJali();
   const checks = useReview((r) => r.checks);
-  const { failed } = failing(checks);
+  const { failed, running } = standing(checks);
   const chosen = checks.find((c) => c.id === open);
-  const check = chosen ?? failed[0] ?? checks[0];
+  const check = chosen ?? running[0] ?? failed[0] ?? checks[0];
 
-  useActivity(failed.length > 0 ? "error" : undefined);
+  useActivity(running.length > 0 ? "working" : failed.length > 0 ? "error" : undefined);
+  // The check stays open while it runs, though another may be the first that failed by then
+  const rerun = (id: string) => {
+    act.rerun([id]);
+    if (!chosen) openHere(checksRef(id));
+  };
   useCommands([
     {
       id: "rerun",
       title: check ? `Run “${check.name}” again` : "Run again",
-      disabled: !check && "No check is open",
-      run: () => check && act.rerun([check.id]),
+      disabled: !check ? "No check is open" : check.outcome === "running" && "It is running",
+      run: () => check && rerun(check.id),
     },
   ]);
   useHeaderActions(
@@ -102,8 +130,7 @@ function Checks({ params: { open }, node, openHere }: PaneProps<typeof params>) 
 
   const goToNote = (note: Annotation) => {
     look.reveal({ path: note.path, side: "new", line: note.line });
-    if (jali.model().pane(PANE.files)) selectFile(jali, note.path);
-    else goTo(jali, diffRef(note.path), node.id);
+    goToFile(jali, note.path, node.id);
   };
 
   return (
@@ -133,7 +160,7 @@ function Checks({ params: { open }, node, openHere }: PaneProps<typeof params>) 
           <ArrowLeftIcon size={12} />
           All checks
         </button>
-        {check ? <OpenCheck check={check} onNote={goToNote} /> : <p className="empty">Nothing ran.</p>}
+        {check ? <OpenCheck check={check} onNote={goToNote} onRerun={() => rerun(check.id)} /> : <p className="empty">Nothing ran.</p>}
       </div>
     </div>
   );

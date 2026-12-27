@@ -4,16 +4,18 @@ import { ArrowLeftIcon, GitMergeIcon, GitPullRequestIcon, InfoIcon } from "@prim
 import { PR } from "../review/pull-request";
 import { useReview } from "../state/work";
 import { CopyButton } from "../ui/atoms/copy-button";
+import { when } from "../ui/lib/time";
 import { Counts } from "../ui/molecules/counts";
 import { ReviewMenu } from "./review-menu";
 
 const total = (of: "additions" | "deletions") => PR.files.reduce((sum, f) => sum + f[of], 0);
 
 function Branches() {
+  const opened = useReview((r) => r.opened);
   return (
     <div className="branches">
       <span>
-        <strong>{PR.author}</strong> opened it {PR.opened}
+        <strong>{PR.author}</strong> opened it {when(opened)}
       </span>
       <span className="branch mono">{PR.base}</span>
       <ArrowLeftIcon size={14} aria-label="from" />

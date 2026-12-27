@@ -20,10 +20,10 @@ describe("the made-up pull request", () => {
     expect(new Set(PR.commits.flatMap((c) => c.files))).toEqual(new Set(paths));
     for (const { annotation } of PR.checks)
       if (annotation) expect(codeAt({ ...annotation, side: "new" })).not.toEqual([]);
-    expect(PR.threads.map((t) => codeAt(t)[2]?.trim())).toEqual([
-      "31      const minutes = Number(report.minutes);",
-      "21          const response = await fetch(`/api/terminals/${terminal}/delays`);",
-      "36              <DepartureRow key={sailing.id} sailing={sailing} delay={delays.get(sailing.id)} />",
+    expect(PR.threads.map((t) => codeAt(t)[2]?.content.trim())).toEqual([
+      "const minutes = Number(report.minutes);",
+      "const response = await fetch(`/api/terminals/${terminal}/delays`);",
+      "<DepartureRow key={sailing.id} sailing={sailing} delay={delays.get(sailing.id)} />",
     ]);
     const ids = PR.threads.map((t) => t.id);
     for (const { threadId } of PR.comments) if (threadId) expect(ids).toContain(threadId);

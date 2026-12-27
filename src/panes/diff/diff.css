@@ -125,6 +125,30 @@
   .line-add:focus-visible {
     opacity: 1;
   }
+  .touch-hint {
+    display: none;
+    width: 100%;
+    margin: 0;
+  }
+  /* A finger can't point: the line's numbers are the button, and lines are tall enough to hit */
+  @media (hover: none) {
+    .touch-hint {
+      display: block;
+    }
+    .diff-table {
+      --lead-code: 24px;
+    }
+    .line-add {
+      z-index: 1;
+      inset-inline-start: -80px;
+    }
+    [data-split] .line-add {
+      inset-inline-start: -40px;
+    }
+    .diff-table tr:hover .line-add:not(:focus-visible, :active) {
+      opacity: 0;
+    }
+  }
   .line-thread {
     display: inline-flex;
     align-items: center;
@@ -138,26 +162,5 @@
     font-size: var(--type-caption);
     font-weight: 600;
     line-height: var(--lead-code);
-  }
-  .code-comment {
-    color: var(--ink-soft);
-  }
-  .code-keyword {
-    color: var(--code-keyword);
-  }
-  .code-string {
-    color: var(--code-string);
-  }
-  .code-constant {
-    color: var(--code-constant);
-  }
-  .code-call {
-    color: var(--code-call);
-  }
-  .code-tag {
-    color: var(--code-tag);
-  }
-  .code-type {
-    color: var(--code-type);
   }
 }

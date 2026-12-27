@@ -34,17 +34,20 @@ export function readThreadId(id: string): { thread?: Thread; fileWithout?: strin
   return codeAt(place).length ? { thread: { id, ...place, resolved: false, replies: [] } } : {};
 }
 
-/** The line at a place and a few around it, numbered, as the diff has them. */
-export function codeAt({ path, side, line }: Place): string[] {
+export interface NumberedLine {
+  number: number;
+  content: string;
+}
+
+/** The line at a place and a few around it, as the diff has them. Empty when there is no such line. */
+export function codeAt({ path, side, line }: Place): NumberedLine[] {
   const lines = PR.files.find((f) => f.path === path)?.hunks.flatMap((h) => h.lines) ?? [];
   const numbered = lines.flatMap((l) => {
     const number = side === "old" ? l.oldLine : l.newLine;
     return number === undefined ? [] : [{ number, content: l.content }];
   });
   if (!numbered.some((l) => l.number === line)) return [];
-  return numbered
-    .filter((l) => Math.abs(l.number - line) <= 2)
-    .map((l) => `${l.number}  ${l.content}`);
+  return numbered.filter((l) => Math.abs(l.number - line) <= 2);
 }
 
 const fileIndex = (path: string) => PR.files.findIndex((f) => f.path === path);

@@ -1,16 +1,17 @@
 /** Commits: the steps the change was made in, and the files each touched. */
+import { useMemo } from "react";
 import { definePane, useJali, type PaneProps } from "jali-layout/react";
 import { fileName } from "../../review/places";
 import { PR } from "../../review/pull-request";
 import type { Commit } from "../../review/types";
+import { useReview } from "../../state/work";
 import { Avatar } from "../../ui/atoms/avatar";
 import { CopyButton } from "../../ui/atoms/copy-button";
+import { dayOf } from "../../ui/lib/time";
 import { paneIcons } from "../../workspace/icons";
-import { goTo, PANE, selectFile } from "../../workspace/moves";
-import { diffRef, KIND } from "../../workspace/refs";
+import { goToFile } from "../../workspace/moves";
+import { KIND } from "../../workspace/refs";
 import "./commits.css";
-
-const byDay = Map.groupBy(PR.commits, (c) => c.day);
 
 function CommitCard({ commit, onOpen }: { commit: Commit; onOpen(path: string): void }) {
   const short = commit.sha.slice(0, 7);
@@ -41,11 +42,11 @@ function CommitCard({ commit, onOpen }: { commit: Commit; onOpen(path: string): 
 
 function Commits({ node }: PaneProps) {
   const jali = useJali();
-  // Beside the file list, the list moves and the diff follows; elsewhere the file opens beside this pane
-  const open = (path: string) =>
-    jali.model().pane(PANE.files)
-      ? selectFile(jali, path)
-      : void goTo(jali, diffRef(path), node.id);
+  const since = useReview((r) => r.since);
+  const byDay = useMemo(
+    () => Map.groupBy(PR.commits, (c) => dayOf(since + c.at)),
+    [since],
+  );
   return (
     <div className="pane-body">
       {[...byDay].map(([day, commits]) => (
@@ -53,7 +54,7 @@ function Commits({ node }: PaneProps) {
           <h3 className="commit-day">{day}</h3>
           <ul className="card commit-list">
             {commits.map((c) => (
-              <CommitCard key={c.sha} commit={c} onOpen={open} />
+              <CommitCard key={c.sha} commit={c} onOpen={(path) => goToFile(jali, path, node.id)} />
             ))}
           </ul>
         </section>

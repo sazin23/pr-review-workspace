@@ -9,10 +9,14 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
-/** "3 hours ago" for a date like 2026-12-26T09:00:00Z. Any other text (the demo's own words) comes back as it is. */
-export function when(at: string, now = Date.now()): string {
-  if (!/^\d{4}-\d{2}-\d{2}T/.test(at)) return at;
-  const seconds = Math.round((Date.parse(at) - now) / 1000);
+/** "3 hours ago", for a time in milliseconds. */
+export function when(at: number, now = Date.now()): string {
+  const seconds = Math.round((at - now) / 1000);
   const [unit, size] = UNITS.find(([, s]) => Math.abs(seconds) >= s) ?? ["second", 0];
   return size === 0 ? "just now" : relative.format(Math.round(seconds / size), unit);
 }
+
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+/** "2 December 2026", for a time in milliseconds. */
+export const dayOf = (at: number) => DAY.format(at);

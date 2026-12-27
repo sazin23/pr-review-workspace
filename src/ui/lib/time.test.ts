@@ -1,10 +1,12 @@
+/** Dates, as a person says them. */
 import { expect, it } from "vitest";
-import { when } from "./time";
+import { dayOf, when } from "./time";
 
-it("says how long ago a date was, and leaves the story's own words alone", () => {
+it("says how long ago something was, and on which day", () => {
   const now = Date.parse("2026-12-26T12:00:00Z");
-  expect(when("2026-12-26T09:00:00Z", now)).toBe("3 hours ago");
-  expect(when("2026-12-25T09:00:00Z", now)).toBe("yesterday");
-  expect(when("2026-12-26T11:59:30Z", now)).toBe("just now");
-  expect(when("4 hours ago", now)).toBe("4 hours ago");
+  const hours = (n: number) => now - n * 3_600_000;
+  expect(when(hours(3), now)).toBe("3 hours ago");
+  expect(when(hours(27), now)).toBe("yesterday");
+  expect(when(now - 30_000, now)).toBe("just now");
+  expect(dayOf(now)).toBe("26 December 2026");
 });

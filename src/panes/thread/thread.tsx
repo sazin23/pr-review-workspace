@@ -6,13 +6,16 @@ import {
   definePane,
   useCommands,
   useJali,
-  usePaneState,
   useUnsaved,
   type PaneProps,
 } from "jali-layout/react";
 import { codeAt, fileName, inReadingOrder, nextUnresolved, readThreadId } from "../../review/places";
 import type { Thread as ThreadOf } from "../../review/types";
+import { PR } from "../../review/pull-request";
+import { useDraft } from "../../state/use-draft";
+import { look } from "../../state/view";
 import { act, useReview } from "../../state/work";
+import { highlight } from "../../ui/lib/highlight";
 import { Composer } from "../../ui/molecules/composer";
 import { Said } from "../../ui/molecules/said";
 import { paneIcons } from "../../workspace/icons";
@@ -78,8 +81,7 @@ function AllThreads({ id }: { id: string }) {
 }
 
 function Reply({ thread }: { thread: ThreadOf }) {
-  // Kept by Jali through folds, layouts and reloads, and gone once it is discarded
-  const [draft, setDraft] = usePaneState("draft", "");
+  const [draft, setDraft] = useDraft();
   const reviewing = useReview((r) => r.pending.length > 0);
   const written = draft.trim().length > 0;
   useUnsaved(written && "a reply you haven't sent");
@@ -119,6 +121,39 @@ function Reply({ thread }: { thread: ThreadOf }) {
   );
 }
 
+/** The line the thread is on, between its neighbours, coloured as in the diff. */
+function Excerpt({ thread }: { thread: ThreadOf }) {
+  const language = PR.files.find((f) => f.path === thread.path)?.language ?? "text";
+  const lines = codeAt(thread);
+  // What every line is indented by says nothing here, and the pane is narrow
+  const indent = Math.min(...lines.filter((l) => l.content.trim()).map((l) => l.content.search(/\S/)));
+  return (
+    <div className="excerpt code-box mono" role="group" aria-label={`The code at line ${thread.line}`}>
+      {lines.map(({ number, content }) => (
+        <div key={number} className="excerpt-line" data-here={number === thread.line || undefined}>
+          <span className="excerpt-number">{number}</span>
+          <span className="excerpt-code">{highlight(content.slice(indent), language)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Once a thread is resolved: the next one, or the review when none is left. */
+function WhatNext({ id }: { id: string }) {
+  const jali = useJali();
+  const threads = useReview((r) => r.threads);
+  const next = nextUnresolved(threads, id, 1);
+  return (
+    <div className="next spread">
+      <span>{next ? "Resolved" : "Every thread is resolved"}</span>
+      <button type="button" className="btn btn-sm" onClick={() => (next ? goToThread(jali, next) : look.finish(true))}>
+        {next ? `Go on to ${at(next)}` : "Finish review"}
+      </button>
+    </div>
+  );
+}
+
 function Talk({ thread, posted }: { thread: ThreadOf; posted: boolean }) {
   const pending = useReview((r) => r.pending);
   const waiting = pending.filter((p) => p.thread.id === thread.id);
@@ -139,9 +174,8 @@ function Talk({ thread, posted }: { thread: ThreadOf; posted: boolean }) {
           </button>
         ) : null}
       </div>
-      <pre className="code-box" tabIndex={0} role="region" aria-label={`The code at line ${thread.line}`}>
-        {codeAt(thread).join("\n")}
-      </pre>
+      {thread.resolved ? <WhatNext id={thread.id} /> : null}
+      <Excerpt thread={thread} />
       {thread.replies.map((said) => (
         <Said key={said.id} said={said} />
       ))}
@@ -186,7 +220,7 @@ function Thread({ params: { id } }: PaneProps<typeof params>) {
       ) : (
         <p className="empty">
           {fileWithout
-            ? `No threads in ${fileName(fileWithout)} yet. Point at a line in the diff and press + to start one.`
+            ? `No threads in ${fileName(fileWithout)} yet. Choose a line in the diff to start one.`
             : "This thread isn't here. It may belong to another pull request."}
         </p>
       )}

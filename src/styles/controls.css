@@ -43,6 +43,9 @@
   .tone-bad {
     color: var(--bad);
   }
+  .tone-warn {
+    color: var(--warn);
+  }
   .tone-muted {
     color: var(--ink-soft);
   }
@@ -235,7 +238,6 @@
     border-radius: 6px;
     background: var(--surface-soft);
     line-height: var(--lead-text);
-    overflow-x: auto;
   }
   .check-open .code-box {
     background: var(--surface);

@@ -20,8 +20,8 @@
     background: var(--surface-soft);
     border-bottom: 1px solid var(--line);
   }
-  .said-head > :last-child:not(.chip) {
-    margin-inline-start: auto;
+  .said-head .chip {
+    margin-inline-end: auto;
   }
   .said-when {
     color: var(--ink-soft);

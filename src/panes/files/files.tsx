@@ -13,6 +13,7 @@ import { toTree, type Folder } from "../../review/file-tree";
 import { PR } from "../../review/pull-request";
 import type { ChangedFile } from "../../review/types";
 import { act, useReview } from "../../state/work";
+import { look } from "../../state/view";
 import { Counts } from "../../ui/molecules/counts";
 import { paneIcons } from "../../workspace/icons";
 import { goTo, toggleViewed } from "../../workspace/moves";
@@ -76,6 +77,8 @@ function Files({ node, select, peek }: PaneProps) {
   const jali = useJali();
   const [query, setQuery] = usePaneState("query", "");
   const viewed = useReview((r) => r.viewed.length);
+  const toSend = useReview((r) => !r.reviewed || r.pending.length > 0);
+  const done = viewed === PR.files.length;
   const selection = useJaliState((s) => s.selection[node.id]);
   const matches = (f: ChangedFile) => f.path.toLowerCase().includes(query.trim().toLowerCase());
   const files = PR.files.filter(matches);
@@ -157,10 +160,13 @@ function Files({ node, select, peek }: PaneProps) {
           />
         </label>
         <div className="files-progress">
-          <progress aria-label="Files viewed" value={viewed} max={PR.files.length} />
-          <span className="soft">
-            {viewed === PR.files.length ? "All viewed" : `${viewed} of ${PR.files.length} viewed`}
-          </span>
+          {done && toSend ? null : <progress aria-label="Files viewed" value={viewed} max={PR.files.length} />}
+          <span className="soft">{done ? "All viewed" : `${viewed} of ${PR.files.length} viewed`}</span>
+          {done && toSend ? (
+            <button type="button" className="btn btn-sm" onClick={() => look.finish(true)}>
+              Finish review
+            </button>
+          ) : null}
         </div>
       </div>
       {files.length ? (

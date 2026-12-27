@@ -67,6 +67,16 @@
   .check-note p {
     margin: 0;
   }
+  .log-line {
+    display: flex;
+    gap: 2ch;
+    overflow-wrap: anywhere;
+  }
+  .log-time {
+    flex: none;
+    width: 8ch;
+    color: var(--ink-soft);
+  }
   .check-note {
     display: grid;
     justify-items: start;

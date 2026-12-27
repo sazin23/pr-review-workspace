@@ -30,7 +30,7 @@ test("a thread brings its file, with its line in view", async ({ page }) => {
   await thread.getByRole("button", { name: /^parseDelays\.ts:31/ }).click();
   await expect(page.locator(fileInDiff)).toHaveText("parseDelays.ts");
   await expect(page.locator('[data-line="new:31"]')).toBeInViewport();
-  await expect(thread.locator("code").first()).toHaveText("Number(null)");
+  await expect(thread.locator(".said code").first()).toHaveText("Number(null)");
 });
 
 test("the whole review, from the keyboard", async ({ page }) => {
@@ -165,6 +165,53 @@ test("a draft and a changed layout come back, and Reset undoes the change", asyn
   await expect(pane(page, "checks")).toHaveCount(0);
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(pane(page, "checks")).toBeVisible();
+});
+
+test("what others wrote is on screen, and the field opens to write in", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, "triage");
+  const comments = pane(page, "comments");
+  await expect(comments.getByText("Tried the preview on the tablet")).toBeInViewport({ ratio: 1 });
+  const field = page.getByLabel("Leave a comment", { exact: true });
+  await field.click();
+  await expect(comments.getByRole("button", { name: "Comment", exact: true })).toBeVisible();
+  await field.fill("Nice");
+  await field.press("ControlOrMeta+Enter");
+  await expect(comments.getByRole("button", { name: "Comment", exact: true })).toHaveCount(0);
+  await expect(comments.getByText("Nice", { exact: true })).toBeInViewport();
+});
+
+test("a summary half written comes back after a reload", async ({ page }) => {
+  await open(page, "triage");
+  await page.getByRole("button", { name: "Review", exact: true }).click();
+  await page.getByLabel("Summary").fill("Nearly there");
+  await page.getByRole("radio", { name: /Request changes/ }).check();
+  await page.reload();
+  await page.getByRole("button", { name: "Review", exact: true }).click();
+  await expect(page.getByLabel("Summary")).toHaveValue("Nearly there");
+  await expect(page.getByRole("radio", { name: /Request changes/ })).toBeChecked();
+});
+
+test("a file is found by its name in the commands", async ({ page }) => {
+  await open(page, "triage");
+  await page.getByRole("button", { name: /Search commands/ }).click();
+  await page.keyboard.type("DepartureRow");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(fileInDiff)).toHaveText("DepartureRow.tsx");
+  await expect(pane(page, "diff")).toHaveAttribute("data-focused", "true");
+});
+
+test.describe("with a finger", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test("a line's number starts a thread on it", async ({ page }) => {
+    await open(page, "deep-audit");
+    await expect(page.getByText("Tap a line's number")).toBeVisible();
+    // The button lies over the number, so the finger goes by position
+    const number = await page.locator("tr", { hasText: "sailing: SailingId" }).first().locator(".line-number").last().boundingBox();
+    if (!number) throw new Error("line 5 must be on screen");
+    await page.touchscreen.tap(number.x + number.width / 2, number.y + number.height / 2);
+    await expect(pane(page, "thread").getByRole("heading", { name: "parseDelays.ts:5" })).toBeVisible();
+  });
 });
 
 test("says that it is made up, on a phone too", async ({ page }) => {

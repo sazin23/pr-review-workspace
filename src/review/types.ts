@@ -30,11 +30,11 @@ export interface Commit {
   title: string;
   body: string;
   author: string;
-  day: string;
+  at: number;
   files: string[];
 }
 
-export type Outcome = "success" | "failure" | "skipped";
+export type Outcome = "success" | "failure" | "skipped" | "running";
 
 export interface Annotation {
   path: string;
@@ -59,12 +59,12 @@ export interface Check {
 
 export type Role = "Author" | "Reviewer" | "Collaborator" | "Bot";
 
-/** Something someone wrote. `at` is a date (yours), or the story's own words, such as "2 hours ago". */
+/** Something someone wrote. `at` is when, in milliseconds. */
 export interface Said {
   id: string;
   author: string;
   role: Role;
-  at: string;
+  at: number;
   body: string;
 }
 
@@ -91,6 +91,7 @@ export interface Label {
   tone: "blue" | "purple" | "green";
 }
 
+/** Its times are counted from your first visit (state/work.ts), so the story is as fresh for everyone who opens it. */
 export interface PullRequest {
   /** You, in this story: a reviewer */
   viewer: string;
@@ -99,7 +100,7 @@ export interface PullRequest {
   number: number;
   title: string;
   author: string;
-  opened: string;
+  opened: number;
   base: string;
   head: string;
   about: string;

@@ -21,13 +21,14 @@ pnpm dev       # http://localhost:5178
 
 - Choose **Files changed**. Press J and K in the file list: the diff and the thread follow. Press V to mark a file as viewed and go on to the next.
 - Press the arrows in the thread pane. Each open thread brings its file, with its line in view.
-- Point at a line in the diff and press **+** to start a thread there.
+- Point at a line in the diff and press **+** to start a thread there. With a finger, tap the line's number.
+- Resolve a thread: it offers the next one, and after the last, your review.
 - Write half a reply, then pick another file. The diff moves on; the thread waits with your words. Close the thread pane, and Jali asks first.
 - Press **Start a review** on a few replies, reload the page, then **Finish review**: they are sent together.
-- Press **Compare** on a diff, or choose **Cross-File Compare**: two files side by side, each kept in place.
-- In **Checks**, press **Run failed again**. The terminal tablet passes, and the pull request can be merged.
+- Press **Compare…** on a diff and choose another file: the two sit side by side, each kept in place.
+- In **Checks**, press **Run failed again**. The terminal tablet passes, and the pull request can be merged, unless your review asked for changes.
 - Drag a pane by its header, or a divider. Drag the page's outer edges to make it wider. **Tidy** arranges what is open; **Reset** goes back to the layout as designed.
-- Press ⌘K for every command, and F6 to go from pane to pane.
+- Press ⌘K for every command, or type a file's name there to open it. F6 goes from pane to pane.
 - Copy the address into another window: the same layout, file and thread.
 - Make the window as narrow as a phone: one pane at a time, with a switcher.
 

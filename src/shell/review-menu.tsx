@@ -4,6 +4,7 @@ import { TriangleDownIcon } from "@primer/octicons-react";
 import { useJali } from "jali-layout/react";
 import { fileName } from "../review/places";
 import type { Verdict } from "../review/types";
+import { look, useView } from "../state/view";
 import { act, useReview, type LineComment } from "../state/work";
 import { usePopover } from "../ui/lib/use-popover";
 import { goToThread } from "../workspace/moves";
@@ -49,15 +50,13 @@ function Discard() {
 export function ReviewMenu() {
   const jali = useJali();
   const pending = useReview((r) => r.pending);
-  const { open, setOpen, close, button, around } = usePopover();
-  // Kept while the box is closed, so closing it by accident loses nothing
-  const [verdict, setVerdict] = useState<Verdict>("comment");
-  const [summary, setSummary] = useState("");
+  const { verdict, summary } = useReview((r) => r.draft);
+  const open = useView((v) => v.finishing);
+  const { close, button, around } = usePopover(open, look.finish);
   const empty = verdict !== "approve" && pending.length === 0 && !summary.trim();
 
   const send = () => {
-    act.finishReview(verdict, summary);
-    setSummary("");
+    act.finishReview();
     close();
   };
 
@@ -69,7 +68,7 @@ export function ReviewMenu() {
         className="btn btn-primary"
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={() => setOpen(!open)}
+        onClick={() => look.finish(!open)}
       >
         {pending.length ? "Finish review" : "Review"}
         {pending.length ? <span className="counter">{pending.length}</span> : <TriangleDownIcon size={12} />}
@@ -81,7 +80,7 @@ export function ReviewMenu() {
             <Waiting
               pending={pending}
               onOpen={({ thread }) => {
-                setOpen(false);
+                look.finish(false);
                 goToThread(jali, thread);
               }}
             />
@@ -92,11 +91,11 @@ export function ReviewMenu() {
             aria-label="Summary"
             placeholder="Sum it up"
             value={summary}
-            onChange={(e) => setSummary(e.target.value)}
+            onChange={(e) => act.draftReview({ summary: e.target.value })}
           />
           {VERDICTS.map(({ id, name, words }) => (
             <label key={id} className="verdict">
-              <input type="radio" name="verdict" checked={verdict === id} onChange={() => setVerdict(id)} />
+              <input type="radio" name="verdict" checked={verdict === id} onChange={() => act.draftReview({ verdict: id })} />
               <span>
                 <strong>{name}</strong>
                 <span className="soft">{words}</span>

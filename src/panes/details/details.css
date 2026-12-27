@@ -41,6 +41,12 @@
   .choice[aria-pressed="false"] .dot {
     opacity: 0.55;
   }
+  .stands {
+    font-weight: 400;
+  }
+  .stands::before {
+    content: "· ";
+  }
   .dot {
     width: 10px;
     height: 10px;

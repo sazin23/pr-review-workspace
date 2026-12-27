@@ -18,6 +18,8 @@ interface View {
   lastThread: Record<string, string>;
   /** A line the diff should bring into view and point out, once */
   reveal: { path: string; line: string } | null;
+  /** The review box is open */
+  finishing: boolean;
 }
 
 const isWidth = (v: unknown): v is Width =>
@@ -30,6 +32,7 @@ const store = createStore<View>({
   scrolled: {},
   lastThread: {},
   reveal: null,
+  finishing: false,
 });
 
 const change = (patch: Partial<View>) => store.set({ ...store.get(), ...patch });
@@ -55,4 +58,7 @@ export const look = {
     change({ lastThread: { ...store.get().lastThread, [path]: id } }),
   reveal: (place: Place) => change({ reveal: { path: place.path, line: lineKey(place) } }),
   revealed: () => change({ reveal: null }),
+  finish: (finishing: boolean) => change({ finishing }),
+  /** Forgets where you were, not how you like to look at it. */
+  startOver: () => change({ scrolled: {}, lastThread: {}, reveal: null, finishing: false }),
 };

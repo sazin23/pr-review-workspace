@@ -10,8 +10,8 @@ import { look, useView, view } from "../../state/view";
 import { CopyButton } from "../../ui/atoms/copy-button";
 import { Counts } from "../../ui/molecules/counts";
 import { paneIcons } from "../../workspace/icons";
-import { goTo, goToNextUnviewed, goToThread, PANE, toggleViewed } from "../../workspace/moves";
-import { diffRef, KIND } from "../../workspace/refs";
+import { compareWith, goToNextUnviewed, goToThread, toggleViewed } from "../../workspace/moves";
+import { KIND } from "../../workspace/refs";
 import { DiffTable, type LineThread } from "./diff-table";
 import "./diff.css";
 
@@ -59,25 +59,11 @@ function useScroll(path: string, paused: boolean) {
   return box;
 }
 
-/** Puts this file beside another in the compare layout. */
-function useCompare(path: string) {
-  const jali = useJali();
-  return () => {
-    if (jali.get().presetId === "compare") {
-      const other = PR.files.find((f) => !jali.model().paneOf(diffRef(f.path)));
-      if (other) goTo(jali, diffRef(other.path));
-      return;
-    }
-    if (!jali.actions.preset("compare").ok) return;
-    if (!jali.model().paneOf(diffRef(path))) jali.actions.openHere(PANE.diff, diffRef(path));
-  };
-}
-
 function FileBar({ file, follows }: { file: ChangedFile; follows: boolean }) {
   const jali = useJali();
   const viewed = useReview((r) => r.viewed.includes(file.path));
   const mode = useView((v) => v.diffMode);
-  const compare = useCompare(file.path);
+  const compare = () => compareWith(jali, file.path);
   // Only the diff that follows the file list goes on to the next file: one kept to compare stays on its own
   const toggle = () => (follows ? toggleViewed(jali, file.path) : act.toggleViewed(file.path));
   const other = mode === "unified" ? "split" : "unified";
@@ -91,7 +77,7 @@ function FileBar({ file, follows }: { file: ChangedFile; follows: boolean }) {
       disabled: !nextUnviewed(review().viewed, file.path) && "Every other file is viewed",
       run: () => goToNextUnviewed(jali, file.path),
     },
-    { id: "compare", title: "Compare with another file", run: compare },
+    { id: "compare", title: "Compare with another file…", run: compare },
   ]);
 
   return (
@@ -114,11 +100,12 @@ function FileBar({ file, follows }: { file: ChangedFile; follows: boolean }) {
             </button>
           ))}
         </div>
-        <button type="button" className="btn btn-sm" onClick={compare}>
+        <button type="button" className="btn btn-sm" aria-haspopup="dialog" onClick={compare}>
           <PinIcon size={12} />
-          Compare
+          Compare…
         </button>
       </div>
+      <p className="touch-hint soft">Tap a line's number to comment on it</p>
     </div>
   );
 }

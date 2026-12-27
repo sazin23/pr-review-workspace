@@ -35,6 +35,9 @@
     align-items: center;
     gap: 8px;
   }
+  .files-progress .btn {
+    margin-inline-start: auto;
+  }
   .files-progress progress {
     flex: 1;
     min-width: 0;

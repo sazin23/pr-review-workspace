@@ -1,9 +1,8 @@
 /** What a box under a button needs: open, close, and where focus goes. */
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 
-/** A box under a button. Esc closes it and gives focus back to the button; a press outside closes it. */
-export function usePopover() {
-  const [open, setOpen] = useState(false);
+/** A box under a button; the caller keeps whether it is open. Esc closes it and gives focus back to the button; a press outside closes it. */
+export function usePopover(open: boolean, setOpen: (open: boolean) => void) {
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -19,11 +18,9 @@ export function usePopover() {
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
+  }, [open, setOpen]);
 
   return {
-    open,
-    setOpen,
     close,
     button,
     /** For the element around the button and the box. */
