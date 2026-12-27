@@ -160,7 +160,7 @@ test("a draft and a changed layout come back, and Reset undoes the change", asyn
   await expect(pane(page, "checks")).toHaveCount(0);
   await page.getByLabel("Leave a comment", { exact: true }).fill("Looks good");
   await page.waitForTimeout(700); // Jali saves 400ms after the last change
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.getByLabel("Leave a comment", { exact: true })).toHaveValue("Looks good");
   await expect(pane(page, "checks")).toHaveCount(0);
   await page.getByRole("button", { name: "Reset", exact: true }).click();

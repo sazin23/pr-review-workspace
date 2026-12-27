@@ -8,6 +8,8 @@ The pull request is made up, and the app says so in its status line: a ferry ter
 
 **Left out on purpose:** opening real pull requests, accounts, a server, and editing code. Everything you do stays on this device, and "Start over" in ⌘K forgets it.
 
+**Try it:** https://sazin23.github.io/pr-review-workspace/
+
 ## Run it
 
 ```sh

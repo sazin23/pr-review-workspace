@@ -7,7 +7,7 @@ export const pane = (page: Page, kind: string) =>
 
 /** Opens a layout, and waits until its panes are on screen. */
 export async function open(page: Page, layout: Layout) {
-  await page.goto(`/?preset=${layout}`);
+  await page.goto(`./?preset=${layout}`);
   await page.locator(".jali-pane:visible").first().waitFor();
   // An empty page would pass the sweep and axe: the panes must fill the room between the bars
   await page.waitForFunction(() => {
