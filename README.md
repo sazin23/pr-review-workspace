@@ -13,6 +13,7 @@ Instead of jumping back and forth between separate Overview, Commits, Checks, an
 - **Smart top tabs:** Clicking **Commits** or **Checks** focuses or unfolds the pane if it is already open, or opens it beside your active pane without tearing down your layout.
 - **Resize panes and page width:** Drag dividers between panes, drag headers to split or tab panes, or drag the left and right outer edges of the workspace to widen or narrow the centered layout (double-click an outer edge to reset to GitHub's 1280px width).
 - **Keep your work safe:** Unsaved comment and thread reply drafts are protected by Jali's unsaved guard, and file diff scroll positions are preserved across folds and layout switches.
+- **Send one review:** Choose **Start a review** on a comment, and your comments wait until you finish the review. They stay on this device through a reload, with your viewed files and replies.
 - **Review file by file:** Pick a file and its thread comes with it. Go through the unresolved threads with the arrows, and each one brings its file and line. Marking a file as viewed (or pressing `V`) moves on to the next one.
 - **Your layout is remembered:** Each layout comes back as you left it. **Reset** goes back to its original arrangement.
 - **Shareable URLs & keyboard shortcuts:** Layout state syncs to the URL (with Back/Forward support). Press `⌘K` / `Ctrl+K` for the command palette, or `F6` to jump between panes.

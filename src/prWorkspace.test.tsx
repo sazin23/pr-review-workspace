@@ -29,7 +29,8 @@ import { fileDiff } from "./panes/fileDiff";
 import { thread } from "./panes/thread";
 import { DEFAULT_PR, PR_FIXTURE } from "./data/prFixture";
 import { diffScrollKey, workspaceStore } from "./store/workspaceStore";
-import { lineThreadId } from "./utils/lineThread";
+import { lineThreadId, threadFromLineId } from "./utils/lineThread";
+import { when } from "./utils/time";
 
 /** The app's own instance, with its address and storage in memory. */
 function makeTestWorkspace(
@@ -390,6 +391,38 @@ describe("GitHub PR Review Workspace (jali-layout)", () => {
     expect(nextUnviewed({ [paths[1]!]: true }, paths[0]!)).toBe(paths[2]);
     expect(nextUnviewed({}, paths.at(-1)!)).toBe(paths[0]);
     expect(nextUnviewed(Object.fromEntries(paths.map((p) => [p, true])), paths[0]!)).toBeUndefined();
+  });
+
+  it("keeps review comments back until the review is submitted, then posts them together", () => {
+    const [first] = workspaceStore.getSnapshot().threads;
+    const started = threadFromLineId(lineThreadId(FIRST_FILE_PATH, { side: "add", line: 5 }))!;
+    const had = first!.replies.length;
+    const threads = () => workspaceStore.getSnapshot().threads;
+    const replies = () => threads().find((t) => t.id === first!.id)!.replies.length;
+
+    workspaceStore.addToReview(first!, "One");
+    workspaceStore.addToReview(started, "Two");
+    workspaceStore.addToReview(started, "Never mind");
+    expect(replies()).toBe(had);
+    expect(threads()).toHaveLength(PR_FIXTURE.threads.length);
+    workspaceStore.removeFromReview(workspaceStore.getSnapshot().work.pending[2]!.reply.id);
+
+    workspaceStore.submitReview("request-changes", "Two small things");
+    expect(workspaceStore.getSnapshot().work.pending).toEqual([]);
+    expect(replies()).toBe(had + 1);
+    expect(threads().find((t) => t.id === started.id)?.replies.map((r) => r.body)).toEqual(["Two"]);
+    expect(workspaceStore.getSnapshot().comments[0]).toMatchObject({
+      kind: "review",
+      body: "**Requested changes** with 2 comments\n\nTwo small things",
+    });
+  });
+
+  it("says how long ago a date was, and leaves other words alone", () => {
+    const now = Date.parse("2026-12-26T12:00:00Z");
+    expect(when("2026-12-26T09:00:00Z", now)).toBe("3 hours ago");
+    expect(when("2026-12-25T09:00:00Z", now)).toBe("yesterday");
+    expect(when("2026-12-26T11:59:30Z", now)).toBe("just now");
+    expect(when("4 hours ago", now)).toBe("4 hours ago");
   });
 
   it("says a thread was not found instead of showing another one", () => {

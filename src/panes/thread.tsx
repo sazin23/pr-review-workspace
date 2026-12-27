@@ -6,6 +6,7 @@ import {
   ChevronUpIcon,
   CommentIcon,
   FileIcon,
+  TrashIcon,
 } from "@primer/octicons-react";
 import { keyHint } from "jali-layout";
 import {
@@ -26,6 +27,8 @@ import {
   threadIdForFile,
 } from "../layout/reviewFlow";
 import { fileOfThreadId, threadFromLineId } from "../utils/lineThread";
+import { RichText } from "../components/RichText";
+import { when } from "../utils/time";
 
 export const threadParams = {
   repo: String,
@@ -37,7 +40,11 @@ function ThreadPane({ params, node }: PaneProps<typeof threadParams>) {
   const jali = useJali();
   const threads = useWorkspaceStore((s) => s.threads);
   const postedThread = threads.find((t) => t.id === params.threadId);
-  const threadItem = postedThread ?? threadFromLineId(params.threadId);
+  const pending = useWorkspaceStore((s) => s.work.pending);
+  const waiting = pending.filter((p) => p.thread.id === params.threadId);
+  const threadItem =
+    postedThread ?? waiting[0]?.thread ?? threadFromLineId(params.threadId);
+  const reviewing = pending.length > 0;
   const emptyFile = fileOfThreadId(params.threadId);
   const unresolved = threads.filter((t) => !t.resolved).length;
   const goToUnresolved = (step: 1 | -1) => {
@@ -66,20 +73,30 @@ function ThreadPane({ params, node }: PaneProps<typeof threadParams>) {
   useUnsaved(dirty && "an unsaved review thread reply");
   useActivity(dirty ? "needs-you" : undefined);
 
-  const submitReply = () => {
+  const send = (how: "post" | "review") => {
     if (!threadItem || !draft.trim()) return;
-    workspaceStore.addThreadReply(threadItem, draft);
+    if (how === "review") workspaceStore.addToReview(threadItem, draft);
+    else workspaceStore.addThreadReply(threadItem, draft);
     setDraft("");
     setComposerTab("write");
   };
+  // Once a review is under way, comments go into it unless the person says otherwise
+  const submitReply = () => send(reviewing ? "review" : "post");
+  const notReady = !threadItem ? "Thread not found" : dirty ? false : "Write a reply first";
 
   useCommands([
     {
       id: "thread.reply",
-      title: "Post reply to review thread",
+      title: reviewing ? "Add comment to your review" : "Post reply to review thread",
       keys: keyHint("Mod+Enter"),
-      disabled: !threadItem ? "Thread not found" : dirty ? false : "Write a reply first",
+      disabled: notReady,
       run: submitReply,
+    },
+    {
+      id: "thread.other-way",
+      title: reviewing ? "Post reply now, outside your review" : "Start a review with this comment",
+      disabled: notReady,
+      run: () => send(reviewing ? "post" : "review"),
     },
     {
       id: "thread.next-unresolved",
@@ -246,7 +263,7 @@ function ThreadPane({ params, node }: PaneProps<typeof threadParams>) {
       </pre>
 
       <div className="timeline-list">
-        {threadItem.replies.length === 0 ? (
+        {threadItem.replies.length === 0 && waiting.length === 0 ? (
           <div className="meta-empty">
             Start a new inline review comment on line {threadItem.line}.
           </div>
@@ -265,12 +282,35 @@ function ThreadPane({ params, node }: PaneProps<typeof threadParams>) {
                   {reply.author}
                   {reply.role && <span className="timeline-role-badge">{reply.role}</span>}
                 </span>
-                <span>{reply.createdAt}</span>
+                <span>{when(reply.createdAt)}</span>
               </div>
-              <div className="timeline-item-body">{reply.body}</div>
+              <div className="timeline-item-body"><RichText>{reply.body}</RichText></div>
             </div>
           ))
         )}
+        {waiting.map(({ reply }) => (
+          <div key={reply.id} className="timeline-item" data-pending="true">
+            <div className="timeline-item-head">
+              <span className="timeline-item-author">
+                <span className="gh-avatar gh-avatar-sm">
+                  {reply.author.slice(0, 2).toUpperCase()}
+                </span>
+                {reply.author}
+                <span className="timeline-role-badge pending-badge">Pending</span>
+              </span>
+              <button
+                type="button"
+                className="gh-inline-icon-btn"
+                aria-label="Remove this pending comment"
+                title="Remove this pending comment"
+                onClick={() => workspaceStore.removeFromReview(reply.id)}
+              >
+                <TrashIcon size={13} />
+              </button>
+            </div>
+            <div className="timeline-item-body"><RichText>{reply.body}</RichText></div>
+          </div>
+        ))}
       </div>
 
       <div className="composer-box">
@@ -307,7 +347,7 @@ function ThreadPane({ params, node }: PaneProps<typeof threadParams>) {
           />
         ) : (
           <div className="composer-preview">
-            {draft.trim() || "Nothing to preview"}
+            {draft.trim() ? <RichText>{draft}</RichText> : "Nothing to preview"}
           </div>
         )}
         <div className="composer-footer">
@@ -315,11 +355,19 @@ function ThreadPane({ params, node }: PaneProps<typeof threadParams>) {
           <div className="composer-actions">
             <button
               type="button"
+              className="gh-btn gh-btn-sm"
+              disabled={!dirty}
+              onClick={() => send(reviewing ? "post" : "review")}
+            >
+              {reviewing ? "Reply now" : "Start a review"}
+            </button>
+            <button
+              type="button"
               className="gh-btn gh-btn-primary gh-btn-sm"
               disabled={!dirty}
               onClick={submitReply}
             >
-              Reply
+              {reviewing ? "Add to review" : "Reply"}
             </button>
           </div>
         </div>

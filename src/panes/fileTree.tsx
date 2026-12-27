@@ -38,7 +38,7 @@ function FileTreePane({
   const jali = useJali();
   const [query, setQuery] = usePaneState("filter", params.filter ?? "");
   const [hideViewed, setHideViewed] = usePaneState("hideViewed", false);
-  const viewedFiles = useWorkspaceStore((s) => s.viewedFiles);
+  const viewedFiles = useWorkspaceStore((s) => s.work.viewedFiles);
   const selection = useJaliState((s) => s.selection[node.id]);
 
   const filtered = useMemo(() => {

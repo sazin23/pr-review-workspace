@@ -29,7 +29,7 @@ function PrOverviewPane({ params, node }: PaneProps<typeof prOverviewParams>) {
   const checks = useWorkspaceStore((s) => s.checks);
   const comments = useWorkspaceStore((s) => s.comments);
   const threads = useWorkspaceStore((s) => s.threads);
-  const reviewSubmitted = useWorkspaceStore((s) => s.reviewSubmitted);
+  const review = useWorkspaceStore((s) => s.work.review);
   const [proveRan, setProveRan] = useState(false);
   const [mergedNotice, setMergedNotice] = useState(false);
   const [reacted, setReacted] = useState(false);
@@ -38,7 +38,7 @@ function PrOverviewPane({ params, node }: PaneProps<typeof prOverviewParams>) {
   const passingCount = checks.filter((c) => c.conclusion === "success").length;
   const neutralCount = checks.length - failingCount - passingCount;
   const unresolvedCount = threads.filter((t) => !t.resolved).length;
-  const approvalCount = reviewSubmitted?.verdict === "approve" ? 1 : 0;
+  const approvalCount = review?.verdict === "approve" ? 1 : 0;
 
   const revealChecks = () => goToPane(jali, "checks", checksKind(params), node.id);
   const revealComments = () => goToPane(jali, "comments", commentsFeed(params), node.id);

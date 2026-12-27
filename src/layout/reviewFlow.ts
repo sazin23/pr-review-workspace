@@ -19,11 +19,12 @@ export function inReadingOrder(threads: ReviewThread[]): ReviewThread[] {
 
 /** The thread to show beside a file: the one last open there, else its first unresolved one, else its first. */
 export function threadIdForFile(path: string): string {
-  const { threads, lastThread } = workspaceStore.getSnapshot();
+  const { threads, lastThread, work } = workspaceStore.getSnapshot();
   const here = inReadingOrder(threads).filter((t) => t.path === path);
   const best =
     here.find((t) => t.id === lastThread[path]) ?? here.find((t) => !t.resolved) ?? here[0];
-  return best?.id ?? fileThreadId(path);
+  const waiting = work.pending.find((p) => p.thread.path === path)?.thread;
+  return (best ?? waiting)?.id ?? fileThreadId(path);
 }
 
 /** The unresolved thread after (1) or before (-1) `currentId`, going round at the ends. */
@@ -67,12 +68,12 @@ export function nextUnviewed(viewed: Record<string, boolean>, path: string): str
 /** Mark a file as viewed and move the file list on to the next one that isn't; marking it unviewed stays put. */
 export function toggleViewedAndGoOn(jali: AnyJali, path: string) {
   workspaceStore.toggleFileViewed(path);
-  const { viewedFiles } = workspaceStore.getSnapshot();
+  const { viewedFiles } = workspaceStore.getSnapshot().work;
   if (viewedFiles[path]) goToNextUnviewed(jali, path);
 }
 
 export function goToNextUnviewed(jali: AnyJali, path: string) {
-  const next = nextUnviewed(workspaceStore.getSnapshot().viewedFiles, path);
+  const next = nextUnviewed(workspaceStore.getSnapshot().work.viewedFiles, path);
   if (next && jali.model().pane("files")) {
     jali.actions.select("files", fileDiff({ ...DEFAULT_PR, path: next }));
   }
