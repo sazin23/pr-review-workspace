@@ -1,8 +1,8 @@
 {
-  "name": "pr-review-workspace",
+  "name": "margin",
   "version": "0.1.0",
   "private": true,
-  "description": "GitHub Pull Request review workspace rebuilt with jali-layout",
+  "description": "Margin: a place to review pull requests, built with jali-layout",
   "type": "module",
   "scripts": {
     "dev": "vite",
