@@ -19,11 +19,11 @@ export const prMetaParams = {
   number: Number,
 };
 
-const SUGGESTED_REVIEWERS = ["mira-chen", "alex-k", "priya-d"];
+const SUGGESTED_REVIEWERS = ["sam-r", "tomas-k", "lena-v"];
 const SUGGESTED_LABELS = [
-  { name: "charts", color: "light-dark(#0969da, #4493f8)", bg: "light-dark(#ddf4ff, #121d2f)" },
-  { name: "refactor", color: "light-dark(#8250df, #ab7df8)", bg: "light-dark(#fbefff, #211830)" },
-  { name: "mobile-fix", color: "light-dark(#1a7f37, #3fb950)", bg: "light-dark(#dafbe1, #12261e)" },
+  { name: "live data", color: "light-dark(#0969da, #4493f8)", bg: "light-dark(#ddf4ff, #121d2f)" },
+  { name: "accessibility", color: "light-dark(#8250df, #ab7df8)", bg: "light-dark(#fbefff, #211830)" },
+  { name: "terminal tablets", color: "light-dark(#1a7f37, #3fb950)", bg: "light-dark(#dafbe1, #12261e)" },
 ];
 
 function PrMetaPane(_props: PaneProps<typeof prMetaParams>) {
@@ -35,7 +35,7 @@ function PrMetaPane(_props: PaneProps<typeof prMetaParams>) {
     {
       id: "meta.assign-self",
       title: "Assign pull request to yourself",
-      disabled: meta.assignees.includes(PR_FIXTURE.author) ? "Already assigned to you" : false,
+      disabled: meta.assignees.includes(PR_FIXTURE.viewer) ? "Already assigned to you" : false,
       run: () => workspaceStore.assignSelf(),
     },
     {
@@ -194,7 +194,7 @@ function PrMetaPane(_props: PaneProps<typeof prMetaParams>) {
         <div className="meta-section-head">
           <span>Development</span>
         </div>
-        <div className="meta-empty">Linked issue: CBS-434</div>
+        <div className="meta-empty">{PR_FIXTURE.linkedIssue}</div>
       </div>
 
       <div className="meta-section">

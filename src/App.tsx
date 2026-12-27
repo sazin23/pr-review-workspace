@@ -6,7 +6,7 @@ import {
   Shelf,
   useCreateJali,
 } from "jali-layout/react";
-import { GitHubOuterShell } from "./components/GitHubOuterShell";
+import { Header } from "./components/Header";
 import { githubJaliIcons } from "./icons/githubIcons";
 import { createPrJali } from "./layout/createPrJali";
 import { useDropPatch } from "./layout/useDropPatch";
@@ -75,7 +75,7 @@ export function App() {
       data-resizing-width={draggingSide ? "true" : undefined}
       overlays={<JaliToasts />}
     >
-      <GitHubOuterShell />
+      <Header />
 
       <div className="gh-workspace-stage">
         <div ref={frameRef} className="gh-workspace-stage-frame">
@@ -113,7 +113,7 @@ export function App() {
             <div className="gh-width-readout mono" aria-live="polite">
               {workspaceWidth === "full"
                 ? "Full width"
-                : `${workspaceWidth}px${workspaceWidth === DEFAULT_WORKSPACE_WIDTH ? " (GitHub default)" : ""}`}
+                : `${workspaceWidth}px${workspaceWidth === DEFAULT_WORKSPACE_WIDTH ? " (default)" : ""}`}
             </div>
           )}
         </div>
@@ -121,6 +121,7 @@ export function App() {
 
       <footer className="gh-footer-shelf" data-jali-chrome="">
         <Shelf />
+        <span className="made-up">This pull request and everyone in it are made up.</span>
         <div className="gh-footer-hints">
           <span>Drag outer edges to resize width</span>
           <span>·</span>

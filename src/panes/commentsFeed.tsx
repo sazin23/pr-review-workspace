@@ -113,7 +113,7 @@ function CommentsFeedPane({ params, node }: PaneProps<typeof commentsFeedParams>
 
   return (
     <div className="pane-body">
-      {/* Header matching Screenshot 2: Comments  |  [All | Unresolved | Mine] | [Filter] [Sort] */}
+      {/* Header: Comments  |  [All | Unresolved | Mine] | [Filter] [Sort] */}
       <div className="comments-toolbar">
         <h2 className="comments-heading">Comments</h2>
         <div className="comments-controls">
@@ -152,7 +152,7 @@ function CommentsFeedPane({ params, node }: PaneProps<typeof commentsFeedParams>
         </div>
       </div>
 
-      {/* Exact GitHub Comment Composer (Screenshot 2) */}
+      {/* Comment Composer */}
       <div className="composer-wrap">
         <div className="composer-box">
           <div className="composer-tabs-bar">
@@ -256,7 +256,7 @@ function CommentsFeedPane({ params, node }: PaneProps<typeof commentsFeedParams>
                 type="button"
                 className="composer-md-btn"
                 title="Mention user"
-                onClick={() => insertSnippet("@mira-chen")}
+                onClick={() => insertSnippet(`@${PR_FIXTURE.author}`)}
               >
                 <MentionIcon size={15} />
               </button>
@@ -281,14 +281,14 @@ function CommentsFeedPane({ params, node }: PaneProps<typeof commentsFeedParams>
             <div className="composer-attach-hint">
               <span>
                 {dirty
-                  ? "Draft protected by Jali unsaved guard"
+                  ? "Your draft is kept until you post or discard it"
                   : "Markdown supported"}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Outside-the-box right-aligned action buttons, matching Screenshot 2 */}
+        {/* Outside-the-box right-aligned action buttons */}
         <div className="composer-outer-actions">
           <button
             type="button"
@@ -313,7 +313,7 @@ function CommentsFeedPane({ params, node }: PaneProps<typeof commentsFeedParams>
         </div>
       </div>
 
-      {/* Commit Timeline with GitHub vertical connector rail (Screenshot 2) */}
+      {/* Commit Timeline with GitHub vertical connector rail */}
       <div className="gh-commit-timeline">
         {PR_FIXTURE.commits.slice().reverse().map((c) => (
           <div key={c.sha} className="gh-commit-timeline-row">

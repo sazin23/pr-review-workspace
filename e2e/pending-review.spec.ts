@@ -10,7 +10,7 @@ test("comments wait for the review, through a reload, and post together", async 
   await expect(thread.getByText("Pending", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Comment on line 5", exact: true }).click({ force: true });
-  await expect(thread).toContainText("EChart.tsx:5");
+  await expect(thread).toContainText("parseDelays.ts:5");
   await reply.fill("Why this name?");
   await page.getByRole("button", { name: "Add to review" }).click();
   await page.reload();
@@ -22,7 +22,7 @@ test("comments wait for the review, through a reload, and post together", async 
   await expect(box.getByRole("listitem")).toHaveCount(2);
 
   // A pending comment takes you to its line
-  await box.getByRole("button", { name: /EChart\.tsx:40/ }).click();
+  await box.getByRole("button", { name: /parseDelays\.ts:31/ }).click();
   await expect(thread).toContainText("Please guard this");
 
   await finish.click();
@@ -31,7 +31,7 @@ test("comments wait for the review, through a reload, and post together", async 
   await expect(thread.getByText("Pending", { exact: true })).toHaveCount(0);
   await expect(thread).toContainText("Please guard this");
   // The demo writes code in backticks; the reader sees code
-  await expect(thread.locator("code").first()).toHaveText("chart.resize()");
+  await expect(thread.locator("code").first()).toHaveText("Number(null)");
 });
 
 test("an empty review can't be sent, and discarding asks twice", async ({ page }) => {

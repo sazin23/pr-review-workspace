@@ -75,3 +75,21 @@ for (const colorScheme of ["light", "dark"] as const)
         .analyze();
       expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`)).toEqual([]);
     });
+
+test("says the pull request is made up, at every size", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "triage");
+    await expect(page.getByText("everyone in it are made up")).toBeInViewport();
+  }
+});
+
+test("merging waits for the required check", async ({ page }) => {
+  await open(page, "triage");
+  const merge = page.getByRole("button", { name: "Merge pull request" });
+  await expect(pane(page, "prOverview")).toContainText("1 required check is failing");
+  await expect(merge).toBeDisabled();
+  await page.getByRole("button", { name: /^Re-run failed/ }).click();
+  await merge.click();
+  await expect(pane(page, "prOverview")).toContainText("Merged");
+});

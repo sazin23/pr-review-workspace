@@ -95,7 +95,7 @@ function CommitListPane({ params, node, openHere }: PaneProps<typeof commitListP
         </span>
       </div>
 
-      {/* Exact Screenshot 3 date-grouped commits with vertical left rail */}
+      {/* date-grouped commits with vertical left rail */}
       <div className="commits-timeline-wrap">
         {grouped.map(([dateLabel, commits]) => (
           <div key={dateLabel} className="commits-group">
@@ -141,7 +141,8 @@ function CommitListPane({ params, node, openHere }: PaneProps<typeof commitListP
                         </span>
                         <span>
                           <strong>{c.author}</strong>
-                          {c.coAuthor ? ` and ${c.coAuthor}` : ""} committed on {c.dateShort}
+                          {" "}
+                          committed on {c.dateShort}
                         </span>
                         {c.checksSummary && (
                           <span

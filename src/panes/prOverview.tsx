@@ -1,12 +1,5 @@
 import { useState } from "react";
-import {
-  BeakerIcon,
-  CheckCircleFillIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  SmileyIcon,
-  TriangleDownIcon,
-} from "@primer/octicons-react";
+import { XCircleFillIcon, CheckCircleFillIcon, ChevronRightIcon } from "@primer/octicons-react";
 import {
   definePane,
   useJali,
@@ -30,13 +23,24 @@ function PrOverviewPane({ params, node }: PaneProps<typeof prOverviewParams>) {
   const comments = useWorkspaceStore((s) => s.comments);
   const threads = useWorkspaceStore((s) => s.threads);
   const review = useWorkspaceStore((s) => s.work.review);
-  const [proveRan, setProveRan] = useState(false);
-  const [mergedNotice, setMergedNotice] = useState(false);
-  const [reacted, setReacted] = useState(false);
+  const [merged, setMerged] = useState(false);
 
   const failingCount = checks.filter((c) => c.conclusion === "failure").length;
   const passingCount = checks.filter((c) => c.conclusion === "success").length;
   const neutralCount = checks.length - failingCount - passingCount;
+  const requiredFailing = checks.filter((c) => c.conclusion === "failure" && c.required).length;
+  const status = merged
+    ? { heading: "Merged", words: `Into ${PR_FIXTURE.baseBranch}, in this story` }
+    : requiredFailing > 0
+      ? {
+          heading: "Not ready to merge",
+          words: `${requiredFailing} required check${requiredFailing === 1 ? " is" : "s are"} failing`,
+        }
+      : {
+          heading: "Ready to merge",
+          words:
+            failingCount > 0 ? "Only checks that aren't required are failing" : "Every check has passed",
+        };
   const unresolvedCount = threads.filter((t) => !t.resolved).length;
   const approvalCount = review?.verdict === "approve" ? 1 : 0;
 
@@ -45,45 +49,30 @@ function PrOverviewPane({ params, node }: PaneProps<typeof prOverviewParams>) {
 
   return (
     <div className="pane-body">
-      {/* Able to merge summary card (exact Screenshot 1) */}
+      {/* Able to merge summary card */}
       <div className="gh-card">
         <div className="merge-box-top">
           <div className="merge-box-status">
             <span
               className="merge-check-icon"
-              data-ok={failingCount === 0 ? "true" : undefined}
+              data-ok={requiredFailing === 0 ? "true" : undefined}
               aria-hidden="true"
             >
-              <CheckCircleFillIcon size={30} />
+              {requiredFailing > 0 ? <XCircleFillIcon size={30} /> : <CheckCircleFillIcon size={30} />}
             </span>
             <div>
-              <h2 className="merge-box-heading">
-                {mergedNotice ? "Merge queued (demo)" : "Able to merge"}
-              </h2>
-              <p className="merge-box-sub">
-                {failingCount > 0
-                  ? PR_FIXTURE.mergeSubtitle
-                  : "All checks have passed — ready to merge"}
-              </p>
+              <h2 className="merge-box-heading">{status.heading}</h2>
+              <p className="merge-box-sub">{status.words}</p>
             </div>
           </div>
-          <div className="gh-split-btn-group">
-            <button
-              type="button"
-              className="gh-btn gh-split-btn-main"
-              onClick={() => setMergedNotice((v) => !v)}
-            >
-              {mergedNotice ? "Cancel merge" : "Merge pull request"}
-            </button>
-            <button
-              type="button"
-              className="gh-btn gh-split-btn-caret"
-              aria-label="Select merge method"
-              onClick={() => setMergedNotice((v) => !v)}
-            >
-              <TriangleDownIcon size={14} />
-            </button>
-          </div>
+          <button
+            type="button"
+            className="gh-btn"
+            disabled={requiredFailing > 0}
+            onClick={() => setMerged(!merged)}
+          >
+            {merged ? "Undo merge" : "Merge pull request"}
+          </button>
         </div>
 
         <div className="merge-summary-grid">
@@ -156,7 +145,7 @@ function PrOverviewPane({ params, node }: PaneProps<typeof prOverviewParams>) {
         </div>
       </div>
 
-      {/* PR description card (exact Screenshots 1 & 2) */}
+      {/* PR description card */}
       <div className="gh-card">
         <div className="gh-card-header">
           <span>
@@ -181,51 +170,6 @@ function PrOverviewPane({ params, node }: PaneProps<typeof prOverviewParams>) {
             ))}
           </ul>
 
-          <hr className="pr-desc-hr" />
-
-          <div className="pr-prove-block">
-            <div className="pr-prove-row">
-              <button
-                type="button"
-                className="gh-btn gh-btn-prove"
-                onClick={() => setProveRan(true)}
-              >
-                {proveRan ? (
-                  <CheckIcon size={14} className="gh-icon-success" />
-                ) : (
-                  <BeakerIcon size={14} />
-                )}
-                <span>{proveRan ? "Verification passed" : "Prove it works"}</span>
-              </button>
-              {proveRan && (
-                <span style={{ color: "var(--gh-success-fg)", fontWeight: 500, fontSize: 12.5 }}>
-                  Smoke checks verified ECharts canvas &amp; mobile card widths.
-                </span>
-              )}
-            </div>
-            <div className="pr-prove-row pr-prove-subline">
-              <button type="button" className="pr-link-btn" onClick={revealComments}>
-                Open in [code]smith
-              </button>
-              <span>·</span>
-              <span>
-                Need help on this PR? Tag <code className="gh-inline-code">@codesmith</code> with
-                what you need.
-              </span>
-            </div>
-            <div className="pr-prove-row" style={{ marginTop: 4 }}>
-              <button
-                type="button"
-                className="gh-reaction-btn"
-                aria-pressed={reacted}
-                onClick={() => setReacted((v) => !v)}
-                title="Add reaction"
-              >
-                <SmileyIcon size={15} />
-                {reacted && <span>1</span>}
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
