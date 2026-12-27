@@ -14,6 +14,7 @@ import {
 } from "jali-layout/react";
 import { PR_FIXTURE } from "../data/prFixture";
 import { paneIcons } from "../icons/githubIcons";
+import { goToPane } from "../layout/paneActions";
 import { useWorkspaceStore } from "../store/workspaceStore";
 import { checksKind } from "./checks";
 import { commentsFeed } from "./commentsFeed";
@@ -23,7 +24,7 @@ export const prOverviewParams = {
   number: Number,
 };
 
-function PrOverviewPane({ params, openBeside }: PaneProps<typeof prOverviewParams>) {
+function PrOverviewPane({ params, node }: PaneProps<typeof prOverviewParams>) {
   const jali = useJali();
   const checks = useWorkspaceStore((s) => s.checks);
   const comments = useWorkspaceStore((s) => s.comments);
@@ -39,25 +40,8 @@ function PrOverviewPane({ params, openBeside }: PaneProps<typeof prOverviewParam
   const unresolvedCount = threads.filter((t) => !t.resolved).length;
   const approvalCount = reviewSubmitted?.verdict === "approve" ? 1 : 0;
 
-  const revealChecks = () => {
-    const existing = jali.model().pane("checks");
-    if (existing) {
-      if (existing.where === "tucked") jali.actions.putBack(existing.id);
-      jali.actions.focus(existing.id);
-    } else {
-      openBeside(checksKind({ repo: params.repo, number: params.number }));
-    }
-  };
-
-  const revealComments = () => {
-    const existing = jali.model().pane("comments");
-    if (existing) {
-      if (existing.where === "tucked") jali.actions.putBack(existing.id);
-      jali.actions.focus(existing.id);
-    } else {
-      openBeside(commentsFeed({ repo: params.repo, number: params.number }));
-    }
-  };
+  const revealChecks = () => goToPane(jali, "checks", checksKind(params), node.id);
+  const revealComments = () => goToPane(jali, "comments", commentsFeed(params), node.id);
 
   return (
     <div className="pane-body">

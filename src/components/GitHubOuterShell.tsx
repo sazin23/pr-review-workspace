@@ -48,8 +48,8 @@ import {
   activateFilesChangedTab,
   activateOverviewTab,
   deriveActiveTopTab,
-  revealOrOpenPane,
 } from "../layout/createPrJali";
+import { goToPane } from "../layout/paneActions";
 import { DEFAULT_PR } from "../layout/presets";
 import { commentsFeed } from "../panes/commentsFeed";
 import {
@@ -383,7 +383,7 @@ export function GitHubOuterShell() {
             title="Focus Comments pane"
             aria-label="Focus Comments pane"
             onClick={() =>
-              revealOrOpenPane(jali, "comments", commentsFeed(DEFAULT_PR))
+              goToPane(jali, "comments", commentsFeed(DEFAULT_PR))
             }
           >
             <CommentIcon size={14} />
@@ -559,6 +559,14 @@ export function GitHubOuterShell() {
               title="Auto-arrange open panes"
             >
               Tidy
+            </button>
+            <button
+              type="button"
+              className="gh-btn gh-btn-sm"
+              onClick={() => jali.actions.resetLayout()}
+              title="Go back to this layout's original arrangement"
+            >
+              Reset
             </button>
           </div>
         </div>

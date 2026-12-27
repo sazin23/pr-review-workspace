@@ -1,13 +1,10 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { XIcon } from "@primer/octicons-react";
-import type { Toast } from "jali-layout";
 import {
   JaliRoot,
+  JaliToasts,
   JaliView,
   Shelf,
   useCreateJali,
-  useJali,
-  useJaliEvent,
 } from "jali-layout/react";
 import { GitHubOuterShell } from "./components/GitHubOuterShell";
 import { githubJaliIcons } from "./icons/githubIcons";
@@ -19,55 +16,6 @@ import {
   useWorkspaceStore,
   workspaceStore,
 } from "./store/workspaceStore";
-
-interface ToastEntry extends Toast {
-  id: number;
-}
-
-function ToastOverlay() {
-  const jali = useJali();
-  const [toasts, setToasts] = useState<ToastEntry[]>([]);
-
-  useJaliEvent("toast", (toast) => {
-    const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev.slice(-2), { ...toast, id }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4500);
-  });
-
-  if (toasts.length === 0) return null;
-
-  return (
-    <div className="gh-toast-stack" role="status" aria-live="polite">
-      {toasts.map((t) => (
-        <div key={t.id} className="gh-toast" data-error={t.error ? "true" : undefined}>
-          <span>{t.title}</span>
-          {t.undo && (
-            <button
-              type="button"
-              className="gh-btn gh-btn-sm"
-              onClick={() => {
-                jali.actions.undo();
-                setToasts((prev) => prev.filter((x) => x.id !== t.id));
-              }}
-            >
-              Undo
-            </button>
-          )}
-          <button
-            type="button"
-            className="gh-btn gh-btn-sm gh-btn-ghost"
-            aria-label="Dismiss notification"
-            onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
-          >
-            <XIcon size={13} />
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export function App() {
   const jali = useCreateJali(() => createPrJali());
@@ -125,7 +73,7 @@ export function App() {
       className="pr-app-root"
       style={rootStyle}
       data-resizing-width={draggingSide ? "true" : undefined}
-      overlays={<ToastOverlay />}
+      overlays={<JaliToasts />}
     >
       <GitHubOuterShell />
 

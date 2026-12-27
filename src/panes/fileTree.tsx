@@ -18,6 +18,7 @@ import {
 } from "jali-layout/react";
 import { PR_FIXTURE, type ChangedFile } from "../data/prFixture";
 import { paneIcons } from "../icons/githubIcons";
+import { goTo } from "../layout/paneActions";
 import { useWorkspaceStore, workspaceStore } from "../store/workspaceStore";
 import { fileDiff } from "./fileDiff";
 
@@ -31,7 +32,6 @@ function FileTreePane({
   params,
   node,
   select,
-  openBeside,
   peek,
 }: PaneProps<typeof fileTreeParams>) {
   const jali = useJali();
@@ -71,13 +71,7 @@ function FileTreePane({
   const openFileCanonically = (file: ChangedFile) => {
     const ref = makeRef(file);
     select(ref);
-    const existing = jali.model().paneOf(ref);
-    if (existing) {
-      if (existing.where === "tucked") jali.actions.putBack(existing.id);
-      jali.actions.focus(existing.id);
-      return;
-    }
-    openBeside(ref);
+    goTo(jali, node.id, ref);
   };
 
   const onFilterChange = (next: string) => {

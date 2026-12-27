@@ -5,17 +5,17 @@ import {
   type Jali,
   type JaliOptions,
   type LocationPort,
-  type ObjectRef,
   type PaneErrorInfo,
 } from 'jali-layout'
 import { chooser } from 'jali-layout/chooser'
 import { palette } from 'jali-layout/palette'
+import { persistLayout } from 'jali-layout/persist'
 import { pressed } from 'jali-layout/pressed'
 import { settings } from 'jali-layout/settings'
 import { urlSync } from 'jali-layout/url'
 import { checksKind } from '../panes/checks'
 import { commitList } from '../panes/commitList'
-import { fileDiff } from '../panes/fileDiff'
+import { goToPane } from './paneActions'
 import {
   DEFAULT_PR,
   buildPrPresets,
@@ -32,52 +32,6 @@ export interface CreatePrJaliOptions {
   overrides?: Partial<JaliOptions>
 }
 
-/**
- * Reveal a pane if it is already mounted (shown, tabbed, folded, or tucked) without tearing down
- * existing splits. If not present in the layout at all, open it beside the currently focused pane.
- */
-export function revealOrOpenPane(
-  jali: Jali<any, any>,
-  paneId: string,
-  ref: ObjectRef
-): ActionResult {
-  const model = jali.model()
-  const byId = model.pane(paneId)
-  const existing = byId ?? model.paneOf(ref)
-  if (existing) {
-    if (existing.where === 'tucked') {
-      jali.actions.putBack(existing.id)
-    }
-    return jali.actions.focus(existing.id)
-  }
-  const source = jali.get().view.focused ?? model.panes[0]?.id
-  if (!source) {
-    return { ok: false, reason: 'not-found' }
-  }
-  return jali.actions.openBeside(source, ref)
-}
-
-/**
- * Open a fileDiff canonically: if any open pane already shows the same (repo, number, path),
- * focus/reveal it instead of duplicating; otherwise open it beside sourcePaneId.
- */
-export function openCanonicalFileDiff(
-  jali: Jali<any, any>,
-  sourcePaneId: string,
-  path: string,
-  pr: PrContext = DEFAULT_PR
-): ActionResult {
-  const ref = fileDiff({ repo: pr.repo, number: pr.number, path })
-  const existing = jali.model().paneOf(ref)
-  if (existing) {
-    if (existing.where === 'tucked') {
-      jali.actions.putBack(existing.id)
-    }
-    return jali.actions.focus(existing.id)
-  }
-  return jali.actions.openBeside(sourcePaneId, ref)
-}
-
 export function activateOverviewTab(jali: Jali<any, any>): ActionResult {
   return jali.actions.preset('triage')
 }
@@ -90,7 +44,7 @@ export function activateCommitsTab(
   jali: Jali<any, any>,
   pr: PrContext = DEFAULT_PR
 ): ActionResult {
-  return revealOrOpenPane(
+  return goToPane(
     jali,
     'commits',
     commitList({ repo: pr.repo, number: pr.number })
@@ -101,7 +55,7 @@ export function activateChecksTab(
   jali: Jali<any, any>,
   pr: PrContext = DEFAULT_PR
 ): ActionResult {
-  return revealOrOpenPane(
+  return goToPane(
     jali,
     'checks',
     checksKind({ repo: pr.repo, number: pr.number })
@@ -135,6 +89,8 @@ export function createPrJali(options: CreatePrJaliOptions = {}) {
       sizes: 'local',
       ...(options.location ? { location: options.location } : {}),
     }),
+    // Each layout comes back as the person left it. Reset layout goes back to its design.
+    persistLayout(),
     palette(),
     settings(),
     chooser(),

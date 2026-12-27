@@ -16,6 +16,7 @@ import {
 } from "jali-layout/react";
 import { PR_FIXTURE, type CommitEntry } from "../data/prFixture";
 import { paneIcons } from "../icons/githubIcons";
+import { goTo } from "../layout/paneActions";
 import { fileDiff } from "./fileDiff";
 
 export const commitListParams = {
@@ -24,7 +25,7 @@ export const commitListParams = {
   sha: optional(String),
 };
 
-function CommitListPane({ params, openHere, openBeside }: PaneProps<typeof commitListParams>) {
+function CommitListPane({ params, node, openHere }: PaneProps<typeof commitListParams>) {
   const jali = useJali();
   const [expandedSha, setExpandedSha] = useState<string | null>(null);
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
@@ -50,13 +51,7 @@ function CommitListPane({ params, openHere, openBeside }: PaneProps<typeof commi
 
   const openCommitFile = (path: string) => {
     const ref = fileDiff({ repo: params.repo, number: params.number, path });
-    const existing = jali.model().paneOf(ref);
-    if (existing) {
-      if (existing.where === "tucked") jali.actions.putBack(existing.id);
-      jali.actions.focus(existing.id);
-      return;
-    }
-    openBeside(ref);
+    goTo(jali, node.id, ref);
   };
 
   const copySha = (sha: string) => {

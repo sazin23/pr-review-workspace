@@ -21,6 +21,7 @@ import {
 } from "jali-layout/react";
 import { PR_FIXTURE } from "../data/prFixture";
 import { paneIcons } from "../icons/githubIcons";
+import { goTo } from "../layout/paneActions";
 import { useWorkspaceStore, workspaceStore } from "../store/workspaceStore";
 import { fileDiff } from "./fileDiff";
 
@@ -67,7 +68,7 @@ function ChecksDonut({ passing, failing, total }: { passing: number; failing: nu
   );
 }
 
-function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksParams>) {
+function ChecksPane({ params, node, openHere }: PaneProps<typeof checksParams>) {
   const jali = useJali();
   const checks = useWorkspaceStore((s) => s.checks);
   const [collapsedSuites, setCollapsedSuites] = useState<Record<string, boolean>>({});
@@ -124,13 +125,7 @@ function ChecksPane({ params, openHere, openBeside }: PaneProps<typeof checksPar
 
   const openAnnotatedFile = (path: string) => {
     const ref = fileDiff({ repo: params.repo, number: params.number, path });
-    const existing = jali.model().paneOf(ref);
-    if (existing) {
-      if (existing.where === "tucked") jali.actions.putBack(existing.id);
-      jali.actions.focus(existing.id);
-      return;
-    }
-    openBeside(ref);
+    goTo(jali, node.id, ref);
   };
 
   useCommands([
